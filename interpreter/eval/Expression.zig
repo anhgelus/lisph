@@ -20,6 +20,7 @@ pub const Errors = error{
     InvalidCast,
     UnknownFunction,
     UnknownVariable,
+    IllegalOperation,
     InvalidFunctionArguments,
     InvalidComposedStringContent,
 } || Allocator.Error;

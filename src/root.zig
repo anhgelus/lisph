@@ -3,6 +3,7 @@ const Allocator = std.mem.Allocator;
 const lisph = @import("interpreter");
 const definitions = @import("core/definitions.zig");
 const types = @import("core/types.zig");
+const arithmetic = @import("math/arithmetic.zig");
 const expect = std.testing.expect;
 
 pub fn register(alloc: Allocator, ctx: *lisph.Context) !void {
@@ -15,6 +16,11 @@ pub fn register(alloc: Allocator, ctx: *lisph.Context) !void {
     try types.String.register(alloc, ctx);
     try types.Number.register(alloc, ctx);
     try types.Boolean.register(alloc, ctx);
+    // math
+    try arithmetic.Plus.register(alloc, ctx);
+    try arithmetic.Minus.register(alloc, ctx);
+    try arithmetic.Times.register(alloc, ctx);
+    try arithmetic.Divides.register(alloc, ctx);
 }
 
 test {
