@@ -7,7 +7,7 @@ pub fn main(init: std.process.Init) !void {
     defer iter.deinit();
     _ = iter.skip();
     const alloc = init.arena.allocator();
-    var ctx = lisph.Context.init(alloc, init.environ_map.*);
+    var ctx = try lisph.Context.init(alloc, init.environ_map);
     try lib.register(alloc, &ctx);
     if (iter.next()) |arg| {
         if (std.mem.eql(u8, arg, "-c")) {

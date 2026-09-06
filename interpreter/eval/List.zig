@@ -96,7 +96,7 @@ test {
     const Number = Expression.Number;
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
+    var dummy = try Expression.Context.dummy(alloc);
 
     var l = try init(alloc);
     for (0..5) |i| {

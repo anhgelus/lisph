@@ -36,7 +36,7 @@ test "boolean" {
     const alloc = arena.allocator();
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
+    var dummy = try Expression.Context.dummy(alloc);
 
     var l = Lexer{ .iterator = .{ .bytes = "true", .i = 0 } };
     var s = try parseBoolean(&l, alloc);
@@ -61,7 +61,7 @@ test "number" {
     const alloc = arena.allocator();
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
+    var dummy = try Expression.Context.dummy(alloc);
 
     var l = Lexer{ .iterator = .{ .bytes = "0", .i = 0 } };
     var s = try parseNumber(&l, alloc);
@@ -91,7 +91,7 @@ test "string" {
     const alloc = arena.allocator();
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
+    var dummy = try Expression.Context.dummy(alloc);
 
     var l = Lexer{ .iterator = .{ .bytes = "hey", .i = 0 } };
     var s = try parseLiteralString(&l, alloc);

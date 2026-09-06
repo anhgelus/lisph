@@ -3,6 +3,7 @@ const Allocator = std.mem.Allocator;
 const lisph = @import("interpreter");
 const definitions = @import("core/definitions.zig");
 const types = @import("core/types.zig");
+const expect = std.testing.expect;
 
 pub fn register(alloc: Allocator, ctx: *lisph.Context) !void {
     // core
@@ -18,4 +19,32 @@ pub fn register(alloc: Allocator, ctx: *lisph.Context) !void {
 
 test {
     std.testing.refAllDecls(@This());
+}
+
+test "fibonacci" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    const io = std.testing.io;
+
+    var dummy = try lisph.Expression.Context.dummy(alloc);
+
+    try register(alloc, &dummy);
+
+    var script = try lisph.parse(alloc,
+        \\defn 
+        \\  fibo 
+        \\  [i] 
+        \\  (if (< i 2)
+        \\    1
+        \\    (+ 
+        \\      (fibo (- i 1)) 
+        \\      (fibo (- i 2))))
+        \\
+        \\echo $(fibo 5)
+    );
+    try script.run(alloc, io, &dummy);
+    const fibo = dummy.functions.get("fibo").?;
+    try expect(fibo.deconstruct_args);
+    try expect(fibo.args.len == 1);
 }

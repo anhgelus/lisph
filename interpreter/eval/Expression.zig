@@ -12,9 +12,7 @@ pub const Boolean = literal.Boolean;
 pub const Number = literal.Number;
 pub const ComposedString = @import("ComposedString.zig");
 pub const List = @import("List.zig");
-const variable = @import("variable.zig");
-pub const Variable = variable.Variable;
-pub const Evaluate = variable.Evaluate;
+pub const Variable = @import("Variable.zig");
 pub const Context = @import("Context.zig");
 const Expression = @This();
 
@@ -37,7 +35,6 @@ pub const Type = enum {
     function,
     number,
     variable,
-    evaluate,
     boolean,
     string,
     list,
@@ -49,7 +46,7 @@ pub const Type = enum {
         return switch (t) {
             .function => "function",
             .number => "number",
-            .variable, .evaluate => "unknown",
+            .variable => "unknown",
             .boolean => "boolean",
             .string => "string",
             .list => "list",
@@ -60,11 +57,17 @@ pub const Type = enum {
     }
 };
 
+pub const Scope = enum {
+    local,
+    global,
+};
+
 ptr: *anyopaque,
 vtable: struct {
     eval: *const fn (*anyopaque, Allocator, std.Io, *Context) Errors!Expression,
 },
 typ: Type,
+scope: Scope = .local,
 
 pub fn eval(self: Expression, alloc: Allocator, io: std.Io, ctx: *Context) Errors!Expression {
     return try self.vtable.eval(self.ptr, alloc, io, ctx);
@@ -121,12 +124,12 @@ pub const Root = struct {
         var arena = std.heap.ArenaAllocator.init(parent);
         defer arena.deinit();
         const alloc = arena.allocator();
-        var sub = Expression.Context{
-            .functions = ctx.functions,
-            .variables = try ctx.variables.cloneWithAllocator(alloc),
-            .environ = ctx.environ,
-        };
-        const res = try self.expr.eval(alloc, io, &sub);
+        var sub = try ctx.clone(alloc);
+        const res = try self.expr.eval(
+            if (self.expr.scope == .local) alloc else parent,
+            io,
+            if (self.expr.scope == .local) &sub else ctx,
+        );
         if (res.typ != .subprocess_finished) return;
 
         const result = res.as(Context.SubprocessFinished).content;

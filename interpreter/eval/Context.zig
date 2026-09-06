@@ -2,36 +2,52 @@ const std = @import("std");
 const Allocator = std.mem.Allocator;
 const Expression = @import("Expression.zig");
 
-variables: std.StringHashMap(Expression),
-functions: std.StringHashMap(*Expression.FunctionDef),
-environ: std.process.Environ.Map,
+variables: *std.StringHashMap(Expression),
+functions: *std.StringHashMap(*Expression.FunctionDef),
+environ: *std.process.Environ.Map,
 
 const Context = @This();
 
-pub fn dummy(alloc: Allocator) Context {
-    return init(alloc, .init(alloc));
+pub fn dummy(alloc: Allocator) !Context {
+    const m = try alloc.create(std.process.Environ.Map);
+    m.* = .init(alloc);
+    return init(alloc, m);
 }
 
-pub fn init(alloc: Allocator, environ: std.process.Environ.Map) Context {
+pub fn init(alloc: Allocator, environ: *std.process.Environ.Map) !Context {
+    const vars = try alloc.create(std.StringHashMap(Expression));
+    vars.* = .init(alloc);
+    const fns = try alloc.create(std.StringHashMap(*Expression.FunctionDef));
+    fns.* = .init(alloc);
     return .{
-        .functions = .init(alloc),
-        .variables = .init(alloc),
+        .functions = fns,
+        .variables = vars,
         .environ = environ,
     };
 }
 
-pub fn getFunction(self: @This(), alloc: Allocator, ref: Expression.KindRef) !Expression.FunctionDef {
+pub fn getFunction(self: *Context, alloc: Allocator, ref: Expression.KindRef) !*Expression.FunctionDef {
     switch (ref) {
         .lambda => |l| return l,
         .basic => |name| {
-            if (self.functions.get(name)) |it| return it.*;
-            return Expression.FunctionDef{
+            if (self.functions.get(name)) |it| return it;
+            const defn = try alloc.create(Expression.FunctionDef);
+            defn.* = .{
                 .args = &[_][]const u8{"args"},
                 .deconstruct_args = false,
                 .body = (try Subprocess.init(alloc, name, "args")).interface,
             };
+            return defn;
         },
     }
+}
+
+pub fn clone(self: *Context, alloc: Allocator) !Context {
+    const vars = try alloc.create(std.StringHashMap(Expression));
+    vars.* = try self.variables.cloneWithAllocator(alloc);
+    var ctx = self.*;
+    ctx.variables = vars;
+    return ctx;
 }
 
 pub const Variable = union(enum) {
@@ -84,7 +100,7 @@ const Subprocess = struct {
         }
         const res = std.process.run(parent, io, .{
             .argv = argv,
-            .environ_map = &ctx.environ,
+            .environ_map = ctx.environ,
         }) catch |err| switch (err) {
             error.FileNotFound => return Expression.Errors.UnknownFunction,
             else => @panic(@errorName(err)),

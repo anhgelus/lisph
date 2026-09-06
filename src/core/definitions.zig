@@ -6,10 +6,10 @@ const Custom = Expression.CustomFunction;
 const Errors = Expression.Errors;
 const expect = std.testing.expect;
 
-fn parseCommandArgs(alloc: Allocator, io: std.Io, ctx: *lisph.Context) !Expression.FunctionDef {
+fn parseCommandArgs(alloc: Allocator, io: std.Io, ctx: *lisph.Context) !*Expression.FunctionDef {
     const raw_args = ctx.getVariable("args").?.local;
     var args: [][]const u8 = undefined;
-    var deconstruct = false;
+    var deconstruct: bool = undefined;
     switch (raw_args.typ) {
         .list => {
             const l = raw_args.as(Expression.List);
@@ -28,24 +28,24 @@ fn parseCommandArgs(alloc: Allocator, io: std.Io, ctx: *lisph.Context) !Expressi
         .string => {
             args = try alloc.alloc([]const u8, 1);
             args[0] = raw_args.as(Expression.String).content;
+            deconstruct = false;
         },
         else => return Errors.InvalidCast,
     }
-    const body = ctx.getVariable("body").?.local;
-    return Expression.FunctionDef{
+    const def = try alloc.create(Expression.FunctionDef);
+    def.* = .{
         .args = args,
         .deconstruct_args = deconstruct,
-        .body = body,
+        .body = ctx.getVariable("body").?.local,
     };
+    return def;
 }
 
 fn evalDefn(_: *anyopaque, alloc: Allocator, io: std.Io, ctx: *lisph.Context) Errors!Expression {
     const raw_name = ctx.getVariable("name").?.local;
     if (raw_name.typ != .string) return Errors.InvalidCast;
     const name = raw_name.as(Expression.String);
-    const defn = try alloc.create(Expression.FunctionDef);
-    defn.* = try parseCommandArgs(alloc, io, ctx);
-    try ctx.functions.put(name.content, defn);
+    try ctx.functions.put(name.content, try parseCommandArgs(alloc, io, ctx));
     return (try Expression.Empty.init(alloc)).interface;
 }
 
@@ -53,6 +53,7 @@ pub const Defn = Custom(
     "defn",
     &[_][]const u8{ "name", "args", "body" },
     true,
+    .global,
     evalDefn,
 );
 
@@ -62,7 +63,7 @@ test "defn" {
     const alloc = arena.allocator();
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
+    var dummy = try Expression.Context.dummy(alloc);
 
     try dummy.variables.put("name", (try Expression.String.init(alloc, "foo")).interface);
     try dummy.variables.put("args", (try Expression.String.init(alloc, "owo")).interface);
@@ -90,6 +91,7 @@ pub const Lambda = Custom(
     "lambda",
     &[_][]const u8{ "args", "body" },
     true,
+    .local,
     evalLambda,
 );
 
@@ -99,7 +101,7 @@ test "lambda" {
     const alloc = arena.allocator();
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
+    var dummy = try Expression.Context.dummy(alloc);
 
     try dummy.variables.put("args", (try Expression.String.init(alloc, "owo")).interface);
     try dummy.variables.put("body", (try Expression.String.init(alloc, "uwu")).interface);
@@ -125,6 +127,7 @@ pub const Set = Custom(
     "set",
     &[_][]const u8{ "name", "value" },
     true,
+    .global,
     evalSet,
 );
 
@@ -155,5 +158,6 @@ pub const Export = Custom(
     "export",
     &[_][]const u8{"args"},
     false,
+    .global,
     evalExport,
 );

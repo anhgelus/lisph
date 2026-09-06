@@ -53,7 +53,7 @@ test "function" {
     const alloc = arena.allocator();
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
+    var dummy = try Expression.Context.dummy(alloc);
     var def = Expression.FunctionDef.init(
         &[_][]const u8{"args"},
         false,
@@ -75,24 +75,32 @@ test "function" {
 
     l = Lexer{ .iterator = .{ .bytes = "root foo", .i = 0 } };
     f = try parseFunction(&l, alloc);
+    try expect(f.args.len == 1);
+    try expect(f.args[0].typ == .string);
     res = try f.interface.eval(alloc, io, &dummy);
     try expect(res.typ == .boolean);
     try expect(res.as(Expression.Boolean).content);
 
     l = Lexer{ .iterator = .{ .bytes = "(root foo)", .i = 0 } };
     f = try parseFunction(&l, alloc);
+    try expect(f.args.len == 1);
+    try expect(f.args[0].typ == .string);
     res = try f.interface.eval(alloc, io, &dummy);
     try expect(res.typ == .boolean);
     try expect(res.as(Expression.Boolean).content);
 
     l = Lexer{ .iterator = .{ .bytes = "root foo ", .i = 0 } };
     f = try parseFunction(&l, alloc);
+    try expect(f.args.len == 1);
+    try expect(f.args[0].typ == .string);
     res = try f.interface.eval(alloc, io, &dummy);
     try expect(res.typ == .boolean);
     try expect(res.as(Expression.Boolean).content);
 
     l = Lexer{ .iterator = .{ .bytes = "(root foo )", .i = 0 } };
     f = try parseFunction(&l, alloc);
+    try expect(f.args.len == 1);
+    try expect(f.args[0].typ == .string);
     res = try f.interface.eval(alloc, io, &dummy);
     try expect(res.typ == .boolean);
     try expect(res.as(Expression.Boolean).content);
@@ -135,7 +143,7 @@ test "string" {
     const alloc = arena.allocator();
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
+    var dummy = try Expression.Context.dummy(alloc);
 
     var l = Lexer{ .iterator = .{ .bytes = "\"hey\"", .i = 0 } };
     var s = try parseString(&l, alloc);
@@ -181,7 +189,7 @@ test "list" {
     const alloc = arena.allocator();
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
+    var dummy = try Expression.Context.dummy(alloc);
 
     var l = Lexer{ .iterator = .{ .bytes = "[]", .i = 0 } };
     var s = try parseList(&l, alloc);
@@ -216,11 +224,10 @@ pub fn parseVariable(l: *Lexer, alloc: Allocator) !Expression {
     var tok = l.peek() orelse return Errors.InvalidVariable;
     // is an evaluate
     if (tok.kind == .function_beg) {
-        const call = parseFunction(l, alloc) catch |err| switch (err) {
+        return (parseFunction(l, alloc) catch |err| switch (err) {
             Errors.InvalidFunction => return Errors.InvalidEvaluate,
             else => return err,
-        };
-        return (try Expression.Evaluate.init(alloc, call)).interface;
+        }).interface;
     }
     const sep = tok.kind == .variable_beg;
     if (sep) {
@@ -243,8 +250,9 @@ test "variable" {
     const alloc = arena.allocator();
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
-    try dummy.variables.put("root", (try Expression.Boolean.init(alloc, true)).interface);
+    var dummy = try Expression.Context.dummy(alloc);
+    const exprTrue = try Expression.Boolean.init(alloc, true);
+    try dummy.variables.put("root", exprTrue.interface);
 
     var l = Lexer{ .iterator = .{ .bytes = "$root", .i = 0 } };
     var f = try parseVariable(&l, alloc);
@@ -254,6 +262,20 @@ test "variable" {
 
     l = Lexer{ .iterator = .{ .bytes = "${root}", .i = 0 } };
     f = try parseVariable(&l, alloc);
+    res = try f.eval(alloc, io, &dummy);
+    try expect(res.typ == .boolean);
+    try expect(res.as(Expression.Boolean).content);
+
+    var def = Expression.FunctionDef.init(&[_][]const u8{"args"}, false, exprTrue.interface);
+    try dummy.functions.put("foo", &def);
+    l = Lexer{ .iterator = .{ .bytes = "$(foo bar)", .i = 0 } };
+    f = try parseVariable(&l, alloc);
+    try expect(f.typ == .function);
+    const fun = f.as(Expression.Function);
+    try expect(std.mem.eql(u8, fun.ref.content.basic, "foo"));
+    try expect(fun.args.len == 1);
+    try expect(fun.args[0].typ == .string);
+    try expect(std.mem.eql(u8, fun.args[0].as(Expression.String).content, "bar"));
     res = try f.eval(alloc, io, &dummy);
     try expect(res.typ == .boolean);
     try expect(res.as(Expression.Boolean).content);
@@ -285,7 +307,7 @@ test "reference" {
     const alloc = arena.allocator();
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
+    var dummy = try Expression.Context.dummy(alloc);
 
     var l = Lexer{ .iterator = .{ .bytes = "&hey", .i = 0 } };
     var s = try parseReference(&l, alloc);

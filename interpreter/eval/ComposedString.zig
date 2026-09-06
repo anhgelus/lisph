@@ -85,7 +85,7 @@ test {
     const alloc = arena.allocator();
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
+    var dummy = try Expression.Context.dummy(alloc);
 
     var s = try init(alloc, &[_]Expression{
         (try Expression.String.init(alloc, "hello")).interface,

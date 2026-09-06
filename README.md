@@ -35,20 +35,20 @@ Custom yt-dlp options:
 ```lisp
 #!/usr/bin/lisph
 
-defn 
+defn
   args-generator
   [args acc res]
   (if (= (len $args) 1)
-    (append 
-	  (append (append $acc "-S") "res:$res,codec,br,fps") 
+    (append
+	  (append (append $acc "-S") "res:$res,codec,br,fps")
 	  (head $args))
 	(if (= (head $args) "--res")
-	  (args-generator 
-	    (tail (tail $args)) 
-		$acc 
-		(get 2 $args)) 
-	  (append 
-	    (args-generator (tail $args) $acc $res) 
+	  (args-generator
+	    (tail (tail $args))
+		$acc
+		(get 2 $args))
+	  (append
+	    (args-generator (tail $args) $acc $res)
 		(head $args))))
 
 yt-dlp -N 5 --sponsorblock-mark all,-filler $(join (reverse (args-generator $args 1440)) " ")
@@ -97,7 +97,7 @@ read -P "pause... "
 
 ## Licensing
 
-The language is licensed under `BSD-3-Clause` (see `LICENSE.lang`), but this implementation is licensed under 
+The language is licensed under `BSD-3-Clause` (see `LICENSE.lang`), but this implementation is licensed under
 `AGPL-v3-only` (see `LICENSE.impl`).
 Your scripts can be licensed under any license, including proprietary ones.
 

@@ -50,7 +50,7 @@ test "call" {
     const alloc = arena.allocator();
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
+    var dummy = try Expression.Context.dummy(alloc);
 
     var f = Def.init(
         &[_][]const u8{"args"},
@@ -116,7 +116,7 @@ test "def_ref" {
     const alloc = arena.allocator();
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
+    var dummy = try Expression.Context.dummy(alloc);
 
     var s = Def.init(
         &[_][]const u8{},
@@ -130,7 +130,7 @@ test "def_ref" {
 
 pub const KindRef = union(enum) {
     basic: []const u8,
-    lambda: Def,
+    lambda: *Def,
 };
 
 pub const Ref = Expression.Literal(KindRef, .reference);
@@ -139,6 +139,7 @@ pub fn Custom(
     comptime name: []const u8,
     comptime args: []const []const u8,
     comptime deconstruct: bool,
+    comptime scope: Expression.Scope,
     comptime custom_eval: *const fn (*anyopaque, Allocator, std.Io, *Expression.Context) Expression.Errors!Expression,
 ) type {
     return struct {
@@ -146,15 +147,15 @@ pub fn Custom(
             .ptr = undefined,
             .vtable = .{ .eval = eval },
             .typ = .function,
+            .scope = scope,
         },
 
         pub fn register(alloc: Allocator, ctx: *Expression.Context) !void {
             const self = try alloc.create(@This());
             self.* = .{};
             self.interface.ptr = self;
-            const a = try alloc.dupe([]const u8, args);
             const defn = try alloc.create(Expression.FunctionDef);
-            defn.* = Expression.FunctionDef.init(a, deconstruct, self.interface);
+            defn.* = Expression.FunctionDef.init(args, deconstruct, self.interface);
             try ctx.functions.put(name, defn);
         }
 

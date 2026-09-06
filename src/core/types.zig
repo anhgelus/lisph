@@ -14,6 +14,7 @@ pub const Type = Expression.CustomFunction(
     "type",
     &[_][]const u8{"value"},
     true,
+    .local,
     evalType,
 );
 
@@ -29,6 +30,7 @@ pub const String = Expression.CustomFunction(
     "string",
     &[_][]const u8{"value"},
     true,
+    .local,
     evalString,
 );
 
@@ -48,6 +50,7 @@ pub const Number = Expression.CustomFunction(
     "number",
     &[_][]const u8{"value"},
     true,
+    .local,
     evalNumber,
 );
 
@@ -80,5 +83,6 @@ pub const Boolean = Expression.CustomFunction(
     "boolean",
     &[_][]const u8{"value"},
     true,
+    .local,
     evalBoolean,
 );

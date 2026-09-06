@@ -11,7 +11,7 @@ test "string" {
     const alloc = arena.allocator();
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
+    var dummy = try Expression.Context.dummy(alloc);
 
     var s = try String.init(alloc, "");
     var res = try s.interface.eval(alloc, io, &dummy);
@@ -32,7 +32,7 @@ test "number" {
     const alloc = arena.allocator();
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
+    var dummy = try Expression.Context.dummy(alloc);
 
     var s = try Number.init(alloc, 0);
     var res = try s.interface.eval(alloc, io, &dummy);
@@ -53,7 +53,7 @@ test "boolean" {
     const alloc = arena.allocator();
     const io = std.testing.io;
 
-    var dummy = Expression.Context.dummy(alloc);
+    var dummy = try Expression.Context.dummy(alloc);
 
     var s = try Boolean.init(alloc, false);
     var res = try s.interface.eval(alloc, io, &dummy);
