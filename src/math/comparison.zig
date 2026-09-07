@@ -7,7 +7,6 @@ const Errors = Expression.Errors;
 const expect = std.testing.expect;
 
 const Operator = enum {
-    @"=",
     @">",
     @"<",
     @">=",
@@ -29,7 +28,6 @@ fn evalOp(op: Operator, alloc: Allocator, io: std.Io, ctx: *lisph.Context) Error
     const op1 = ops.@"0".content;
     const op2 = ops.@"1".content;
     const res = switch (op) {
-        .@"=" => op1 == op2,
         .@">" => op1 > op2,
         .@"<" => op1 < op2,
         .@">=" => op1 >= op2,
@@ -56,35 +54,12 @@ fn Eval(comptime op: Operator) type {
     };
 }
 
-pub const Equals = Eval(.@"=").expression();
 pub const Gth = Eval(.@">").expression();
 pub const Lth = Eval(.@"<").expression();
 pub const Geq = Eval(.@">=").expression();
 pub const Leq = Eval(.@"<=").expression();
 
-test "equals" {
-    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
-    defer arena.deinit();
-    const alloc = arena.allocator();
-    const io = std.testing.io;
-
-    var dummy = try lisph.Expression.Context.dummy(alloc);
-
-    try dummy.variables.put("op1", (try Expression.Number.init(alloc, 1)).interface);
-    try dummy.variables.put("op2", (try Expression.Number.init(alloc, 2)).interface);
-
-    var res = try Equals.eval(&dummy, alloc, io, &dummy);
-    try expect(res.typ == .boolean);
-    try expect(!res.as(Expression.Boolean).content);
-
-    try dummy.variables.put("op2", (try Expression.Number.init(alloc, 1)).interface);
-
-    res = try Equals.eval(&dummy, alloc, io, &dummy);
-    try expect(res.typ == .boolean);
-    try expect(res.as(Expression.Boolean).content);
-}
-
-test "greaters and lessers" {
+test {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const alloc = arena.allocator();

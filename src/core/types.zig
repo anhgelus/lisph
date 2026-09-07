@@ -86,3 +86,62 @@ pub const Boolean = Expression.CustomFunction(
     .local,
     evalBoolean,
 );
+
+fn equals(rawOp1: Expression, rawOp2: Expression) Errors!bool {
+    if (rawOp1.typ != rawOp2.typ) return Errors.InvalidCast;
+    return switch (rawOp1.typ) {
+        .boolean => rawOp1.as(Expression.Boolean).content == rawOp2.as(Expression.Boolean).content,
+        .number => rawOp1.as(Expression.Number).content == rawOp2.as(Expression.Number).content,
+        .string => std.mem.eql(u8, rawOp1.as(Expression.String).content, rawOp2.as(Expression.String).content),
+        .empty => true,
+        .list => blk: {
+            const op1 = rawOp1.as(Expression.List);
+            const op2 = rawOp2.as(Expression.List);
+            if (op1.len != op2.len) break :blk false;
+            var iter1 = op1.iterator();
+            var iter2 = op2.iterator();
+            for (0..op1.len) |_| {
+                if (!try equals(iter1.next().?, iter2.next().?))
+                    break :blk false;
+            }
+            break :blk true;
+        },
+        else => return Errors.IllegalOperation,
+    };
+}
+
+fn evalEquality(_: *anyopaque, alloc: Allocator, io: std.Io, ctx: *lisph.Context) Errors!Expression {
+    const rawOp1 = try ctx.getVariable("op1").?.local.eval(alloc, io, ctx);
+    const rawOp2 = try ctx.getVariable("op2").?.local.eval(alloc, io, ctx);
+    return (try Expression.Boolean.init(alloc, try equals(rawOp1, rawOp2))).interface;
+}
+
+pub const Equals = Expression.CustomFunction(
+    "=",
+    &[_][]const u8{ "op1", "op2" },
+    true,
+    .global,
+    evalEquality,
+);
+
+test "equals" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    const io = std.testing.io;
+
+    var dummy = try lisph.Expression.Context.dummy(alloc);
+
+    try dummy.variables.put("op1", (try Expression.Number.init(alloc, 1)).interface);
+    try dummy.variables.put("op2", (try Expression.Number.init(alloc, 2)).interface);
+
+    var res = try Equals.eval(&dummy, alloc, io, &dummy);
+    try expect(res.typ == .boolean);
+    try expect(!res.as(Expression.Boolean).content);
+
+    try dummy.variables.put("op2", (try Expression.Number.init(alloc, 1)).interface);
+
+    res = try Equals.eval(&dummy, alloc, io, &dummy);
+    try expect(res.typ == .boolean);
+    try expect(res.as(Expression.Boolean).content);
+}

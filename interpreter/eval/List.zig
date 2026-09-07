@@ -5,6 +5,8 @@ const expect = std.testing.expect;
 
 const Self = @This();
 
+const IterOrder = enum { first_to_last, last_to_first };
+
 content: std.DoublyLinkedList = .{},
 arena: std.heap.ArenaAllocator,
 interface: Expression = .{
@@ -14,7 +16,7 @@ interface: Expression = .{
     },
     .typ = .list,
 },
-iter_order: enum { first_to_last, last_to_first } = .first_to_last,
+iter_order: IterOrder = .first_to_last,
 len: usize = 0,
 
 pub fn init(parent: Allocator) !*Self {
@@ -87,6 +89,28 @@ pub fn get(self: *Self, i: usize) ?Expression {
     var current = if (self.iter_order == .first_to_last) self.content.last.? else self.content.first.?;
     for (i..self.len - 1) |_| current = if (self.iter_order == .first_to_last) current.prev.? else current.next.?;
     return Item.from(current).content;
+}
+
+pub const Iterator = struct {
+    list: std.DoublyLinkedList,
+    iter_order: IterOrder,
+    current: ?*std.DoublyLinkedList.Node = null,
+
+    pub fn next(self: *@This()) ?Expression {
+        switch (self.iter_order) {
+            .first_to_last => {
+                if (self.current) |it| self.current = it.next else self.current = self.list.first;
+            },
+            .last_to_first => {
+                if (self.current) |it| self.current = it.prev else self.current = self.list.last;
+            },
+        }
+        return Item.from(self.current orelse return null).content;
+    }
+};
+
+pub fn iterator(self: *Self) Iterator {
+    return .{ .list = self.content, .iter_order = self.iter_order };
 }
 
 test {

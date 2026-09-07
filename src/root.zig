@@ -19,6 +19,7 @@ pub fn register(alloc: Allocator, ctx: *lisph.Context) !void {
     try types.String.register(alloc, ctx);
     try types.Number.register(alloc, ctx);
     try types.Boolean.register(alloc, ctx);
+    try types.Equals.register(alloc, ctx);
     // math
     try arithmetic.Plus.register(alloc, ctx);
     try arithmetic.Minus.register(alloc, ctx);
@@ -30,7 +31,6 @@ pub fn register(alloc: Allocator, ctx: *lisph.Context) !void {
     try logic.Nor.register(alloc, ctx);
     try logic.Nand.register(alloc, ctx);
     try logic.Xor.register(alloc, ctx);
-    try comparison.Equals.register(alloc, ctx);
     try comparison.Gth.register(alloc, ctx);
     try comparison.Lth.register(alloc, ctx);
     try comparison.Geq.register(alloc, ctx);

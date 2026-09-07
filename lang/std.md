@@ -92,6 +92,7 @@ It is equivalent to `(if cond a ())`.
 (case value [cond expression])
 ```
 executes the `expression` if `(= (cond $value) true)`.
+This is a generalisation of the `if`.
 
 ```lisp
 (do exprs)
