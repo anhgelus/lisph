@@ -87,7 +87,7 @@ pub const Boolean = Expression.CustomFunction(
     evalBoolean,
 );
 
-fn equals(rawOp1: Expression, rawOp2: Expression) Errors!bool {
+pub fn equals(rawOp1: Expression, rawOp2: Expression) Errors!bool {
     if (rawOp1.typ != rawOp2.typ) return Errors.InvalidCast;
     return switch (rawOp1.typ) {
         .boolean => rawOp1.as(Expression.Boolean).content == rawOp2.as(Expression.Boolean).content,

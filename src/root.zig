@@ -7,6 +7,9 @@ const arithmetic = @import("math/arithmetic.zig");
 const logic = @import("math/logic.zig");
 const comparison = @import("math/comparison.zig");
 const bitwise = @import("math/bitwise.zig");
+const flow_conds = @import("flow/conds.zig");
+const flow_cases = @import("flow/cases.zig");
+const flow_do = @import("flow/do.zig");
 const expect = std.testing.expect;
 
 pub fn register(alloc: Allocator, ctx: *lisph.Context) !void {
@@ -40,6 +43,11 @@ pub fn register(alloc: Allocator, ctx: *lisph.Context) !void {
     try bitwise.Not.register(alloc, ctx);
     try bitwise.Sla.register(alloc, ctx);
     try bitwise.Sra.register(alloc, ctx);
+    // flow
+    try flow_conds.If.register(alloc, ctx);
+    try flow_conds.Check.register(alloc, ctx);
+    try flow_cases.Cases.register(alloc, ctx);
+    try flow_do.Do.register(alloc, ctx);
 }
 
 test {

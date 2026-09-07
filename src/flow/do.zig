@@ -1,0 +1,56 @@
+const std = @import("std");
+const Allocator = std.mem.Allocator;
+const lisph = @import("interpreter");
+const Expression = lisph.Expression;
+const Errors = Expression.Errors;
+const types = @import("../core/types.zig");
+const expect = std.testing.expect;
+
+fn evalDo(_: *anyopaque, parent: Allocator, io: std.Io, ctx: *lisph.Context) Errors!Expression {
+    const exec = (try ctx.getVariable("exec").?.local.eval(parent, io, ctx)).as(Expression.List);
+    if (exec.len == 0) return Errors.IllegalOperation;
+    var iter = exec.iterator();
+    var i: usize = 0;
+    var arena = std.heap.ArenaAllocator.init(parent);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    var sub = try ctx.clone(alloc);
+    var last: ?Expression = null;
+    while (iter.next()) |it| {
+        last = try it.eval(alloc, io, &sub);
+        i += 1;
+    }
+    return last.?;
+}
+
+pub const Do = Expression.CustomFunction(
+    "cases",
+    &[_][]const u8{"exec"},
+    false,
+    .global,
+    evalDo,
+);
+
+test {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    const io = std.testing.io;
+
+    var dummy = try Expression.Context.dummy(alloc);
+
+    const l = try Expression.List.init(alloc);
+    try l.append((try Expression.Number.init(alloc, 0)).interface);
+
+    try dummy.variables.put("exec", l.interface);
+
+    var res = try evalDo(&dummy, alloc, io, &dummy);
+    try expect(res.typ == .number);
+    try expect(res.as(Expression.Number).content == 0);
+
+    try l.append((try Expression.Number.init(alloc, 1)).interface);
+
+    res = try evalDo(&dummy, alloc, io, &dummy);
+    try expect(res.typ == .number);
+    try expect(res.as(Expression.Number).content == 1);
+}
