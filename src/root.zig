@@ -5,6 +5,7 @@ const definitions = @import("core/definitions.zig");
 const types = @import("core/types.zig");
 const arithmetic = @import("math/arithmetic.zig");
 const logic = @import("math/logic.zig");
+const comparison = @import("math/comparison.zig");
 const expect = std.testing.expect;
 
 pub fn register(alloc: Allocator, ctx: *lisph.Context) !void {
@@ -27,6 +28,11 @@ pub fn register(alloc: Allocator, ctx: *lisph.Context) !void {
     try logic.Nor.register(alloc, ctx);
     try logic.Nand.register(alloc, ctx);
     try logic.Xor.register(alloc, ctx);
+    try comparison.Equals.register(alloc, ctx);
+    try comparison.Gth.register(alloc, ctx);
+    try comparison.Lth.register(alloc, ctx);
+    try comparison.Geq.register(alloc, ctx);
+    try comparison.Leq.register(alloc, ctx);
 }
 
 test {
