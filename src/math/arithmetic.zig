@@ -46,7 +46,7 @@ fn Eval(comptime op: Operator) type {
                 @tagName(op),
                 &[_][]const u8{ "op1", "op2" },
                 true,
-                .local,
+                .global,
                 eval,
             );
         }
