@@ -6,6 +6,7 @@ const types = @import("core/types.zig");
 const arithmetic = @import("math/arithmetic.zig");
 const logic = @import("math/logic.zig");
 const comparison = @import("math/comparison.zig");
+const bitwise = @import("math/bitwise.zig");
 const expect = std.testing.expect;
 
 pub fn register(alloc: Allocator, ctx: *lisph.Context) !void {
@@ -25,6 +26,7 @@ pub fn register(alloc: Allocator, ctx: *lisph.Context) !void {
     try arithmetic.Divides.register(alloc, ctx);
     try logic.And.register(alloc, ctx);
     try logic.Or.register(alloc, ctx);
+    try logic.Not.register(alloc, ctx);
     try logic.Nor.register(alloc, ctx);
     try logic.Nand.register(alloc, ctx);
     try logic.Xor.register(alloc, ctx);
@@ -33,6 +35,11 @@ pub fn register(alloc: Allocator, ctx: *lisph.Context) !void {
     try comparison.Lth.register(alloc, ctx);
     try comparison.Geq.register(alloc, ctx);
     try comparison.Leq.register(alloc, ctx);
+    try bitwise.And.register(alloc, ctx);
+    try bitwise.Or.register(alloc, ctx);
+    try bitwise.Not.register(alloc, ctx);
+    try bitwise.Sla.register(alloc, ctx);
+    try bitwise.Sra.register(alloc, ctx);
 }
 
 test {

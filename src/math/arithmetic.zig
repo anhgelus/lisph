@@ -58,44 +58,7 @@ pub const Minus = Eval(.@"-").expression();
 pub const Times = Eval(.@"*").expression();
 pub const Divides = Eval(.@"/").expression();
 
-test "plus" {
-    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
-    defer arena.deinit();
-    const alloc = arena.allocator();
-    const io = std.testing.io;
-
-    var dummy = try Expression.Context.dummy(alloc);
-
-    try dummy.variables.put("op1", (try Expression.Number.init(alloc, 1)).interface);
-    try dummy.variables.put("op2", (try Expression.Number.init(alloc, 2)).interface);
-
-    const res = try Plus.eval(&dummy, alloc, io, &dummy);
-    try expect(res.typ == .number);
-    try expect(res.as(Expression.Number).content == 3);
-}
-
-test "minus" {
-    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
-    defer arena.deinit();
-    const alloc = arena.allocator();
-    const io = std.testing.io;
-
-    var dummy = try Expression.Context.dummy(alloc);
-
-    try dummy.variables.put("op1", (try Expression.Number.init(alloc, 2)).interface);
-    try dummy.variables.put("op2", (try Expression.Number.init(alloc, 1)).interface);
-
-    const res = try Minus.eval(&dummy, alloc, io, &dummy);
-    try expect(res.typ == .number);
-    try expect(res.as(Expression.Number).content == 1);
-
-    try dummy.variables.put("op1", (try Expression.Number.init(alloc, 1)).interface);
-    try dummy.variables.put("op2", (try Expression.Number.init(alloc, 2)).interface);
-
-    try std.testing.expectError(Errors.IllegalOperation, Minus.eval(&dummy, alloc, io, &dummy));
-}
-
-test "times" {
+test {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const alloc = arena.allocator();
@@ -106,32 +69,25 @@ test "times" {
     try dummy.variables.put("op1", (try Expression.Number.init(alloc, 2)).interface);
     try dummy.variables.put("op2", (try Expression.Number.init(alloc, 3)).interface);
 
-    const res = try Times.eval(&dummy, alloc, io, &dummy);
+    var res = try Plus.eval(&dummy, alloc, io, &dummy);
+    try expect(res.typ == .number);
+    try expect(res.as(Expression.Number).content == 5);
+    try std.testing.expectError(Errors.IllegalOperation, Minus.eval(&dummy, alloc, io, &dummy));
+    res = try Times.eval(&dummy, alloc, io, &dummy);
     try expect(res.typ == .number);
     try expect(res.as(Expression.Number).content == 6);
-}
-
-test "divides" {
-    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
-    defer arena.deinit();
-    const alloc = arena.allocator();
-    const io = std.testing.io;
-
-    var dummy = try Expression.Context.dummy(alloc);
-
-    try dummy.variables.put("op1", (try Expression.Number.init(alloc, 3)).interface);
-    try dummy.variables.put("op2", (try Expression.Number.init(alloc, 2)).interface);
-
-    var res = try Divides.eval(&dummy, alloc, io, &dummy);
-    try expect(res.typ == .number);
-    try expect(res.as(Expression.Number).content == 1);
-
-    try dummy.variables.put("op1", (try Expression.Number.init(alloc, 2)).interface);
-    try dummy.variables.put("op2", (try Expression.Number.init(alloc, 3)).interface);
-
     res = try Divides.eval(&dummy, alloc, io, &dummy);
     try expect(res.typ == .number);
     try expect(res.as(Expression.Number).content == 0);
+
+    try dummy.variables.put("op1", (try Expression.Number.init(alloc, 3)).interface);
+    try dummy.variables.put("op2", (try Expression.Number.init(alloc, 2)).interface);
+    res = try Minus.eval(&dummy, alloc, io, &dummy);
+    try expect(res.typ == .number);
+    try expect(res.as(Expression.Number).content == 1);
+    res = try Divides.eval(&dummy, alloc, io, &dummy);
+    try expect(res.typ == .number);
+    try expect(res.as(Expression.Number).content == 1);
 
     try dummy.variables.put("op1", (try Expression.Number.init(alloc, 2)).interface);
     try dummy.variables.put("op2", (try Expression.Number.init(alloc, 0)).interface);

@@ -93,7 +93,6 @@ test {
 
         var res = try And.eval(&dummy, alloc, io, &dummy);
         try expect(res.typ == .boolean);
-        std.debug.print("op1 {}, op2 {}, res {}\n", .{ op1, op2, res.as(Expression.Boolean).content });
         try expect(res.as(Expression.Boolean).content == (op1 and op2));
 
         res = try Or.eval(&dummy, alloc, io, &dummy);
