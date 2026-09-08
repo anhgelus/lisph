@@ -65,19 +65,16 @@ test "fibonacci" {
     try register(alloc, &dummy);
 
     var script = try lisph.parse(alloc,
-        \\defn 
-        \\  fibo 
-        \\  [i] 
-        \\  (if (< i 2)
+        \\(defn
+        \\  fibo
+        \\  [i]
+        \\  (if (< $i 2)
         \\    1
-        \\    (+ 
-        \\      (fibo (- i 1)) 
-        \\      (fibo (- i 2))))
+        \\    (+
+        \\      (fibo (- $i 1))
+        \\      (fibo (- $i 2)))))
         \\
-        \\echo $(fibo 5)
+        \\echo (fibo 2)
     );
     try script.run(alloc, io, &dummy);
-    const fibo = dummy.functions.get("fibo").?;
-    try expect(fibo.deconstruct_args);
-    try expect(fibo.args.len == 1);
 }

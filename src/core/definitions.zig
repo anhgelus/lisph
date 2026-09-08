@@ -6,7 +6,7 @@ const Custom = Expression.CustomFunction;
 const Errors = Expression.Errors;
 const expect = std.testing.expect;
 
-fn parseCommandArgs(alloc: Allocator, io: std.Io, ctx: *lisph.Context) !*Expression.FunctionDef {
+fn parseCommandArgs(alloc: Allocator, ctx: *lisph.Context) !*Expression.FunctionDef {
     const raw_args = ctx.getVariable("args").?.local;
     var args: [][]const u8 = undefined;
     var deconstruct: bool = undefined;
@@ -17,8 +17,7 @@ fn parseCommandArgs(alloc: Allocator, io: std.Io, ctx: *lisph.Context) !*Express
             var a = try std.ArrayList([]const u8).initCapacity(alloc, l.len);
             var current = l.content.first;
             while (current) |it| : (current = it.next) {
-                const content = Expression.List.Item.from(it).content;
-                const res = try content.eval(alloc, io, ctx);
+                const res = Expression.List.Item.from(it).content;
                 if (res.typ != .string) return Errors.InvalidCast;
                 try a.append(alloc, res.as(Expression.String).content);
             }
@@ -41,11 +40,11 @@ fn parseCommandArgs(alloc: Allocator, io: std.Io, ctx: *lisph.Context) !*Express
     return def;
 }
 
-fn evalDefn(_: *anyopaque, alloc: Allocator, io: std.Io, ctx: *lisph.Context) Errors!Expression {
+fn evalDefn(_: *anyopaque, alloc: Allocator, _: std.Io, ctx: *lisph.Context) Errors!Expression {
     const raw_name = ctx.getVariable("name").?.local;
     if (raw_name.typ != .string) return Errors.InvalidCast;
     const name = raw_name.as(Expression.String);
-    try ctx.functions.put(name.content, try parseCommandArgs(alloc, io, ctx));
+    try ctx.functions.put(name.content, try parseCommandArgs(alloc, ctx));
     return (try Expression.Empty.init(alloc)).interface;
 }
 
@@ -80,10 +79,10 @@ test "defn" {
     try expect(std.mem.eql(u8, res.as(Expression.String).content, "uwu"));
 }
 
-fn evalLambda(_: *anyopaque, alloc: Allocator, io: std.Io, ctx: *lisph.Context) Errors!Expression {
+fn evalLambda(_: *anyopaque, alloc: Allocator, _: std.Io, ctx: *lisph.Context) Errors!Expression {
     return (try Expression.Reference.init(
         alloc,
-        Expression.KindRef{ .lambda = try parseCommandArgs(alloc, io, ctx) },
+        Expression.KindRef{ .lambda = try parseCommandArgs(alloc, ctx) },
     )).interface;
 }
 

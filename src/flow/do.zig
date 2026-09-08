@@ -15,12 +15,12 @@ fn evalDo(_: *anyopaque, parent: Allocator, io: std.Io, ctx: *lisph.Context) Err
     defer arena.deinit();
     const alloc = arena.allocator();
     var sub = try ctx.clone(alloc);
-    var last: ?Expression = null;
+    var last: Expression = undefined;
     while (iter.next()) |it| {
         last = try it.eval(alloc, io, &sub);
         i += 1;
     }
-    return last.?;
+    return last;
 }
 
 pub const Do = Expression.CustomFunction(
