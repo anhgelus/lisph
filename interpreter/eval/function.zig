@@ -134,6 +134,7 @@ test "def_ref" {
 pub const KindRef = union(enum) {
     basic: []const u8,
     lambda: *Def,
+    lazy: Expression,
 };
 
 pub const Ref = Expression.Literal(KindRef, .reference);
@@ -162,7 +163,12 @@ pub fn Custom(
             try ctx.functions.put(name, defn);
         }
 
-        pub fn eval(ptr: *anyopaque, alloc: Allocator, io: std.Io, ctx: *Expression.Context) Expression.Errors!Expression {
+        pub fn eval(
+            ptr: *anyopaque,
+            alloc: Allocator,
+            io: std.Io,
+            ctx: *Expression.Context,
+        ) Expression.Errors!Expression {
             return custom_eval(ptr, alloc, io, ctx);
         }
     };

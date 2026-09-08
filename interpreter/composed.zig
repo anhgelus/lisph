@@ -310,9 +310,14 @@ test "variable" {
 
 pub fn parseReference(l: *Lexer, alloc: Allocator) !*Expression.Reference {
     l.consume();
-    const tok = l.next() orelse return Errors.InvalidReference;
-    if (!tok.is_identifier) return Errors.InvalidReference;
-    return try Expression.Reference.init(alloc, Expression.KindRef{ .basic = tok.content });
+    const tok = l.peek() orelse return Errors.InvalidReference;
+    if (tok.is_identifier) {
+        l.consume();
+        return try Expression.Reference.init(alloc, Expression.KindRef{ .basic = tok.content });
+    }
+    if (tok.kind != .function_beg) return Errors.InvalidReference;
+    const call = try parseFunction(l, alloc);
+    return try Expression.Reference.init(alloc, Expression.KindRef{ .lazy = call.interface });
 }
 
 test "reference" {

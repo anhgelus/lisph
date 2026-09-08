@@ -23,6 +23,7 @@ pub const Errors = error{
     IllegalOperation,
     InvalidFunctionArguments,
     InvalidComposedStringContent,
+    InvalidFunctionReference,
 } || Allocator.Error;
 
 pub fn isInternalError(err: Errors) bool {

@@ -72,6 +72,7 @@ pub fn from(alloc: Allocator, expr: Expression, acc: *std.ArrayList(u8)) !void {
                     try acc.append(alloc, '&');
                     try acc.appendSlice(alloc, r);
                 },
+                .lazy => try acc.appendSlice(alloc, "&<lazy>"),
                 .lambda => try acc.appendSlice(alloc, "&<lambda>"),
             }
         },

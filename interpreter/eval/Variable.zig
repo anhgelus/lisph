@@ -23,7 +23,6 @@ pub fn init(alloc: Allocator, name: []const u8) !*Self {
 
 pub fn eval(ptr: *anyopaque, alloc: Allocator, io: std.Io, ctx: *Expression.Context) Expression.Errors!Expression {
     const self: *Self = @ptrCast(@alignCast(ptr));
-    std.debug.print("{s}\n", .{self.name});
     const res = ctx.getVariable(self.name) orelse return Expression.Errors.UnknownVariable;
     return switch (res) {
         .local => |expr| try expr.eval(alloc, io, ctx),

@@ -29,6 +29,7 @@ pub fn init(alloc: Allocator, environ: *std.process.Environ.Map) !Context {
 pub fn getFunction(self: *Context, alloc: Allocator, ref: Expression.KindRef) !*Expression.FunctionDef {
     switch (ref) {
         .lambda => |l| return l,
+        .lazy => return Expression.Errors.InvalidFunctionReference,
         .basic => |name| {
             if (self.functions.get(name)) |it| return it;
             const defn = try alloc.create(Expression.FunctionDef);

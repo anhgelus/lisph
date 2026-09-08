@@ -65,16 +65,16 @@ test "fibonacci" {
     try register(alloc, &dummy);
 
     var script = try lisph.parse(alloc,
-        \\(defn
+        \\defn
         \\  fibo
         \\  [i]
-        \\  (if (< $i 2)
+        \\  &(if (< $i 2)
         \\    1
         \\    (+
         \\      (fibo (- $i 1))
-        \\      (fibo (- $i 2)))))
+        \\      (fibo (- $i 2))))
         \\
-        \\echo (fibo 2)
+        \\fibo 2
     );
     try script.run(alloc, io, &dummy);
 }
