@@ -22,7 +22,7 @@ fn evalString(_: *anyopaque, alloc: Allocator, io: std.Io, ctx: *lisph.Context) 
     const raw = ctx.getVariable("value").?.local;
     const val = try raw.eval(alloc, io, ctx);
     var content = std.ArrayList(u8).empty;
-    try Expression.ComposedString.from(alloc, val, &content);
+    try Expression.ComposedString.from(alloc, io, ctx, val, &content);
     return (try Expression.String.init(alloc, try content.toOwnedSlice(alloc))).interface;
 }
 

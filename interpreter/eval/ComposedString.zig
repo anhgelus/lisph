@@ -26,12 +26,12 @@ pub fn eval(ptr: *anyopaque, alloc: Allocator, io: std.Io, ctx: *Expression.Cont
     var content = try std.ArrayList(u8).initCapacity(alloc, self.content.len);
     for (self.content) |it| {
         const res = try it.eval(alloc, io, ctx);
-        try from(alloc, res, &content);
+        try from(alloc, io, ctx, res, &content);
     }
     return (try Expression.String.init(alloc, try content.toOwnedSlice(alloc))).interface;
 }
 
-pub fn from(alloc: Allocator, expr: Expression, acc: *std.ArrayList(u8)) !void {
+pub fn from(alloc: Allocator, io: std.Io, ctx: *Expression.Context, expr: Expression, acc: *std.ArrayList(u8)) !void {
     switch (expr.typ) {
         .boolean => {
             try acc.appendSlice(
@@ -56,7 +56,7 @@ pub fn from(alloc: Allocator, expr: Expression, acc: *std.ArrayList(u8)) !void {
             var current = if (l.iter_order == .first_to_last) l.content.first else l.content.last;
             var i: usize = 0;
             while (current) |it| : (current = if (l.iter_order == .first_to_last) it.next else it.prev) {
-                try from(alloc, Expression.List.Item.from(it).content, acc);
+                try from(alloc, io, ctx, Expression.List.Item.from(it).content, acc);
                 if (i != l.len - 1) try acc.append(alloc, ':');
                 i += 1;
             }
@@ -72,7 +72,10 @@ pub fn from(alloc: Allocator, expr: Expression, acc: *std.ArrayList(u8)) !void {
                     try acc.append(alloc, '&');
                     try acc.appendSlice(alloc, r);
                 },
-                .lazy => try acc.appendSlice(alloc, "&<lazy>"),
+                .lazy => |l| {
+                    const res = try l.eval(alloc, io, ctx);
+                    try from(alloc, io, ctx, res, acc);
+                },
                 .lambda => try acc.appendSlice(alloc, "&<lambda>"),
             }
         },

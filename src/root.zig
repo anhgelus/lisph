@@ -58,7 +58,8 @@ test "fibonacci" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const alloc = arena.allocator();
-    const io = std.testing.io;
+    var th = std.Io.Threaded.init(alloc, .{});
+    const io = th.io();
 
     var dummy = try lisph.Expression.Context.dummy(alloc);
 
@@ -74,7 +75,7 @@ test "fibonacci" {
         \\      (fibo (- $i 1))
         \\      (fibo (- $i 2))))
         \\
-        \\fibo 2
+        \\echo (fibo 5)
     );
     try script.run(alloc, io, &dummy);
 }

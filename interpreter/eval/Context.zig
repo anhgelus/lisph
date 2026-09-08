@@ -1,6 +1,7 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const Expression = @import("Expression.zig");
+const builtin = @import("builtin");
 
 variables: *std.StringHashMap(Expression),
 functions: *std.StringHashMap(*Expression.FunctionDef),
@@ -89,35 +90,32 @@ const Subprocess = struct {
         var alloc = arena.allocator();
         const argv = try alloc.alloc([]const u8, raw_args.len + 1);
         argv[0] = self.name;
-        var current = raw_args.content.first;
         var i: usize = 1;
-        while (current) |it| : (current = it.next) {
-            const item = Expression.List.Item.from(it);
-            const res = try item.content.eval(alloc, io, ctx);
+        var iter = raw_args.iterator();
+        while (iter.next()) |item| : (i += 1) {
+            const res = try item.eval(alloc, io, ctx);
             var content = try std.ArrayList(u8).initCapacity(alloc, 2);
-            try Expression.ComposedString.from(alloc, res, &content);
+            try Expression.ComposedString.from(alloc, io, ctx, res, &content);
+            std.debug.print("{s}\n", .{content.items});
             argv[i] = try content.toOwnedSlice(alloc);
             i += 1;
         }
-        const res = std.process.run(parent, io, .{
+        const stdio: std.process.SpawnOptions.StdIo = comptime if (builtin.is_test) .ignore else .inherit;
+        var child = std.process.spawn(io, .{
             .argv = argv,
             .environ_map = ctx.environ,
+            .stdin = stdio,
+            .stdout = stdio,
+            .stderr = stdio,
         }) catch |err| switch (err) {
             error.FileNotFound => return Expression.Errors.UnknownFunction,
             else => @panic(@errorName(err)),
         };
-        const status = try Expression.Number.init(parent, res.term.exited);
+        const term = child.wait(io) catch |err| @panic(@errorName(err));
+        const status = try Expression.Number.init(parent, term.exited);
         try ctx.variables.put("?", status.interface);
         try ctx.variables.put("status", status.interface);
-        try ctx.variables.put(
-            "stdout",
-            (try Expression.String.init(parent, res.stdout)).interface,
-        );
-        try ctx.variables.put(
-            "stderr",
-            (try Expression.String.init(parent, res.stderr)).interface,
-        );
-        return (try SubprocessFinished.init(parent, res)).interface;
+        return (try Expression.Empty.init(parent)).interface;
     }
 };
 
