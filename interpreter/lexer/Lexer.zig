@@ -26,6 +26,7 @@ pub const Kind = enum {
         if (self == .boolean and kind == .string_content) return true;
         if (self == .string_content and kind == .boolean) return true;
         if (self == .number and kind == .string_content) return true;
+        if (self == .function_separator and kind == .separator) return true;
         return switch (self) {
             .string_content, .number, .separator, .function_separator => self == kind,
             else => false,
@@ -76,6 +77,9 @@ pub fn next(self: *Self) ?Token {
             is_identifier = current_kind == .string_content;
             break :iter;
         }
+        if (current_kind == .separator and
+            std.mem.endsWith(u8, self.iterator.bytes[beg..end], "\n\n"))
+            current_kind = .function_separator;
         const next_kind: Kind = if (next_rune.len == 1)
             kindOf(next_rune[0], current_kind)
         else
@@ -129,8 +133,8 @@ pub fn kindOf(rune: u8, before: ?Kind) Kind {
         ')' => .function_end,
         '[' => .list_beg,
         ']' => .list_end,
-        '\n', ';' => .function_separator,
-        ' ' => .separator,
+        ';' => .function_separator,
+        ' ', '\n' => .separator,
         '"' => .string_delimiter,
         '$' => .variable,
         '&' => .reference,

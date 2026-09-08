@@ -105,6 +105,20 @@ test "function" {
     try expect(res.typ == .boolean);
     try expect(res.as(Expression.Boolean).content);
 
+    l = Lexer{ .iterator = .{ .bytes =
+        \\root foo
+        \\
+        \\bar
+    , .i = 0 } };
+    f = try parseFunction(&l, alloc);
+    try expect(f.args.len == 1);
+    try expect(f.args[0].typ == .string);
+    res = try f.interface.eval(alloc, io, &dummy);
+    try expect(res.typ == .boolean);
+    try expect(res.as(Expression.Boolean).content);
+    f = try parseFunction(&l, alloc);
+    try expect(f.args.len == 0);
+
     l = Lexer{ .iterator = .{ .bytes = "(root", .i = 0 } };
     try std.testing.expectError(Errors.InvalidFunction, parseFunction(&l, alloc));
 

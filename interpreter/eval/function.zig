@@ -28,7 +28,10 @@ pub const Call = struct {
         const body = try ctx.getFunction(alloc, self.ref.content);
         if (body.deconstruct_args) {
             if (body.args.len != self.args.len) return Expression.Errors.InvalidFunctionArguments;
-            for (0.., body.args) |i, k| try ctx.variables.put(k, self.args[i]);
+            for (0.., body.args) |i, k| {
+                const arg = try self.args[i].eval(alloc, io, ctx);
+                try ctx.variables.put(k, arg);
+            }
         } else {
             std.debug.assert(body.args.len == 1);
             const l = try Expression.List.init(alloc);
