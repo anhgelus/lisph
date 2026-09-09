@@ -36,6 +36,7 @@ fn parseCommandArgs(alloc: Allocator, ctx: *lisph.Context) !*Expression.Function
         .args = args,
         .deconstruct_args = deconstruct,
         .body = ctx.getVariable("body").?.local,
+        .lazy = true,
     };
     return def;
 }
@@ -54,6 +55,7 @@ pub const Defn = Custom(
     true,
     .global,
     evalDefn,
+    true,
 );
 
 test "defn" {
@@ -92,6 +94,7 @@ pub const Lambda = Custom(
     true,
     .local,
     evalLambda,
+    true,
 );
 
 test "lambda" {
@@ -128,6 +131,7 @@ pub const Set = Custom(
     true,
     .global,
     evalSet,
+    false,
 );
 
 fn evalExport(_: *anyopaque, alloc: Allocator, io: std.Io, ctx: *lisph.Context) Errors!Expression {
@@ -159,4 +163,5 @@ pub const Export = Custom(
     false,
     .global,
     evalExport,
+    false,
 );

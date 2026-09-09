@@ -66,18 +66,17 @@ pub fn from(alloc: Allocator, io: std.Io, ctx: *Expression.Context, expr: Expres
             try acc.appendSlice(alloc, result.stdout);
         },
         .reference => {
-            const result = expr.as(Expression.Reference).content;
-            switch (result) {
+            const result = expr.as(Expression.Reference);
+            switch (result.content) {
                 .basic => |r| {
                     try acc.append(alloc, '&');
                     try acc.appendSlice(alloc, r);
                 },
-                .lazy => |l| {
-                    const res = try l.eval(alloc, io, ctx);
-                    try from(alloc, io, ctx, res, acc);
-                },
                 .lambda => try acc.appendSlice(alloc, "&<lambda>"),
             }
+        },
+        .lazy, .function => {
+            try from(alloc, io, ctx, try expr.eval(alloc, io, ctx), acc);
         },
         else => return Expression.Errors.InvalidComposedStringContent,
     }

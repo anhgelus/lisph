@@ -8,10 +8,11 @@ const expect = std.testing.expect;
 fn evalIf(_: *anyopaque, alloc: Allocator, io: std.Io, ctx: *lisph.Context) Errors!Expression {
     const cond = try ctx.getVariable("cond").?.local.eval(alloc, io, ctx);
     if (cond.typ != .boolean) return Errors.InvalidCast;
-    return if (cond.as(Expression.Boolean).content)
+    const got = try if (cond.as(Expression.Boolean).content)
         ctx.getVariable("then").?.local.eval(alloc, io, ctx)
     else
         ctx.getVariable("else").?.local.eval(alloc, io, ctx);
+    return got;
 }
 
 pub const If = Expression.CustomFunction(
@@ -20,6 +21,7 @@ pub const If = Expression.CustomFunction(
     true,
     .global,
     evalIf,
+    true,
 );
 
 fn evalCheck(_: *anyopaque, alloc: Allocator, io: std.Io, ctx: *lisph.Context) Errors!Expression {
@@ -35,6 +37,7 @@ pub const Check = Expression.CustomFunction(
     true,
     .global,
     evalIf,
+    true,
 );
 
 test {

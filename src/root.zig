@@ -71,11 +71,11 @@ test "fibonacci" {
         \\  [i]
         \\  &(if (< $i 2)
         \\    1
-        \\    (+
+        \\    &(+
         \\      (fibo (- $i 1))
         \\      (fibo (- $i 2))))
         \\
-        \\echo (fibo 5)
+        \\echo $(fibo 5)
     );
     try script.run(alloc, io, &dummy);
 }

@@ -30,7 +30,6 @@ pub fn init(alloc: Allocator, environ: *std.process.Environ.Map) !Context {
 pub fn getFunction(self: *Context, alloc: Allocator, ref: Expression.KindRef) !*Expression.FunctionDef {
     switch (ref) {
         .lambda => |l| return l,
-        .lazy => return Expression.Errors.InvalidFunctionReference,
         .basic => |name| {
             if (self.functions.get(name)) |it| return it;
             const defn = try alloc.create(Expression.FunctionDef);
@@ -38,6 +37,7 @@ pub fn getFunction(self: *Context, alloc: Allocator, ref: Expression.KindRef) !*
                 .args = &[_][]const u8{"args"},
                 .deconstruct_args = false,
                 .body = (try Subprocess.init(alloc, name, "args")).interface,
+                .lazy = false,
             };
             return defn;
         },
@@ -94,6 +94,11 @@ const Subprocess = struct {
         var iter = raw_args.iterator();
         while (iter.next()) |item| : (i += 1) {
             const res = try item.eval(alloc, io, ctx);
+            const foo = res.as(Expression.Function);
+            std.debug.print("{s} ", .{foo.ref.content.basic});
+            for (foo.args) |e| std.debug.print("{} ", .{e.typ});
+            std.debug.print("\n", .{});
+            std.debug.print("{}\n", .{res.typ});
             var content = try std.ArrayList(u8).initCapacity(alloc, 2);
             try Expression.ComposedString.from(alloc, io, ctx, res, &content);
             std.debug.print("{s}\n", .{content.items});

@@ -6,6 +6,7 @@ pub const FunctionDef = function.Def;
 pub const Reference = function.Ref;
 pub const KindRef = function.KindRef;
 pub const CustomFunction = function.Custom;
+pub const Lazy = function.Lazy;
 const literal = @import("literal.zig");
 pub const String = literal.String;
 pub const Boolean = literal.Boolean;
@@ -43,6 +44,7 @@ pub const Type = enum {
     reference,
     subprocess_finished,
     empty,
+    lazy,
 
     pub inline fn name(t: Type) []const u8 {
         return switch (t) {
@@ -55,6 +57,7 @@ pub const Type = enum {
             .reference => "reference",
             .subprocess_finished => "subprocess_finished",
             .empty => "empty",
+            .lazy => "lazy",
         };
     }
 };

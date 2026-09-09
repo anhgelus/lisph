@@ -57,6 +57,7 @@ test "function" {
     var def = Expression.FunctionDef.init(
         &[_][]const u8{"args"},
         false,
+        false,
         (try Expression.Boolean.init(alloc, true)).interface,
     );
     try dummy.functions.put("root", &def);
@@ -280,7 +281,7 @@ test "variable" {
     try expect(res.typ == .boolean);
     try expect(res.as(Expression.Boolean).content);
 
-    var def = Expression.FunctionDef.init(&[_][]const u8{"args"}, false, exprTrue.interface);
+    var def = Expression.FunctionDef.init(&[_][]const u8{"args"}, false, false, exprTrue.interface);
     try dummy.functions.put("foo", &def);
     l = Lexer{ .iterator = .{ .bytes = "$(foo bar)", .i = 0 } };
     f = try parseVariable(&l, alloc);
@@ -308,16 +309,16 @@ test "variable" {
     try std.testing.expectError(Expression.Errors.UnknownVariable, f.eval(alloc, io, &dummy));
 }
 
-pub fn parseReference(l: *Lexer, alloc: Allocator) !*Expression.Reference {
+pub fn parseReference(l: *Lexer, alloc: Allocator) !Expression {
     l.consume();
     const tok = l.peek() orelse return Errors.InvalidReference;
     if (tok.is_identifier) {
         l.consume();
-        return try Expression.Reference.init(alloc, Expression.KindRef{ .basic = tok.content });
+        return (try Expression.Reference.init(alloc, Expression.KindRef{ .basic = tok.content })).interface;
     }
     if (tok.kind != .function_beg) return Errors.InvalidReference;
     const call = try parseFunction(l, alloc);
-    return try Expression.Reference.init(alloc, Expression.KindRef{ .lazy = call.interface });
+    return (try Expression.Lazy.init(alloc, call.interface)).interface;
 }
 
 test "reference" {
@@ -330,6 +331,6 @@ test "reference" {
 
     var l = Lexer{ .iterator = .{ .bytes = "&hey", .i = 0 } };
     var s = try parseReference(&l, alloc);
-    var res = try s.interface.eval(alloc, io, &dummy);
+    var res = try s.eval(alloc, io, &dummy);
     try expect(std.mem.eql(u8, res.as(Expression.Reference).content.basic, "hey"));
 }
