@@ -29,7 +29,6 @@ pub const Do = Expression.CustomFunction(
     false,
     .global,
     evalDo,
-    true,
 );
 
 test {

@@ -54,6 +54,25 @@ test {
     std.testing.refAllDecls(@This());
 }
 
+test "hello world" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    var th = std.Io.Threaded.init(alloc, .{});
+    const io = th.io();
+
+    var dummy = try lisph.Expression.Context.dummy(alloc);
+
+    try register(alloc, &dummy);
+
+    var script = try lisph.parse(alloc,
+        \\defn hello-world [] "hello world :D"
+        \\
+        \\echo (hello-world)
+    );
+    try script.run(alloc, io, &dummy);
+}
+
 test "fibonacci" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
@@ -69,13 +88,15 @@ test "fibonacci" {
         \\defn
         \\  fibo
         \\  [i]
-        \\  &(if (< $i 2)
+        \\  (if (< $i 2)
         \\    1
-        \\    &(+
+        \\    (+
         \\      (fibo (- $i 1))
         \\      (fibo (- $i 2))))
         \\
-        \\echo $(fibo 5)
+        \\(echo $(fibo 0))
+        \\(echo $(fibo 1))
+        \\(echo $(fibo 2))
     );
     try script.run(alloc, io, &dummy);
 }

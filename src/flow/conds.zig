@@ -21,7 +21,6 @@ pub const If = Expression.CustomFunction(
     true,
     .global,
     evalIf,
-    true,
 );
 
 fn evalCheck(_: *anyopaque, alloc: Allocator, io: std.Io, ctx: *lisph.Context) Errors!Expression {
@@ -37,7 +36,6 @@ pub const Check = Expression.CustomFunction(
     true,
     .global,
     evalIf,
-    true,
 );
 
 test {

@@ -16,7 +16,6 @@ pub const Type = Expression.CustomFunction(
     true,
     .local,
     evalType,
-    false,
 );
 
 fn evalString(_: *anyopaque, alloc: Allocator, io: std.Io, ctx: *lisph.Context) Errors!Expression {
@@ -33,7 +32,6 @@ pub const String = Expression.CustomFunction(
     true,
     .local,
     evalString,
-    false,
 );
 
 fn evalNumber(_: *anyopaque, alloc: Allocator, io: std.Io, ctx: *lisph.Context) Errors!Expression {
@@ -54,7 +52,6 @@ pub const Number = Expression.CustomFunction(
     true,
     .local,
     evalNumber,
-    false,
 );
 
 fn evalBoolean(_: *anyopaque, alloc: Allocator, io: std.Io, ctx: *lisph.Context) Errors!Expression {
@@ -88,7 +85,6 @@ pub const Boolean = Expression.CustomFunction(
     true,
     .local,
     evalBoolean,
-    false,
 );
 
 pub fn equals(rawOp1: Expression, rawOp2: Expression) Errors!bool {
@@ -126,7 +122,6 @@ pub const Equals = Expression.CustomFunction(
     true,
     .global,
     evalEquality,
-    false,
 );
 
 test "equals" {

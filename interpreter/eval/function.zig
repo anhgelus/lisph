@@ -28,14 +28,8 @@ pub const Call = struct {
         const body = try ctx.getFunction(alloc, self.ref.content);
         if (body.deconstruct_args) {
             if (body.args.len != self.args.len) return Expression.Errors.InvalidFunctionArguments;
-            for (0.., body.args) |i, k| {
-                const cur = self.args[i];
-                const arg = if (body.lazy and cur.typ == .lazy)
-                    cur
-                else
-                    try cur.eval(alloc, io, ctx);
-                try ctx.variables.put(k, arg);
-            }
+            for (0.., body.args) |i, k|
+                try ctx.variables.put(k, self.args[i]);
         } else {
             std.debug.assert(body.args.len == 1);
             const l = try Expression.List.init(alloc);
@@ -62,7 +56,6 @@ test "call" {
     var f = Def.init(
         &[_][]const u8{"args"},
         false,
-        false,
         (try Ref.init(alloc, KindRef{ .basic = "uwu" })).interface,
     );
     try dummy.functions.put("foo", &f);
@@ -76,7 +69,6 @@ test "call" {
     f = Def.init(
         &[_][]const u8{"val"},
         true,
-        false,
         (try Expression.Variable.init(alloc, "val")).interface,
     );
 
@@ -103,16 +95,14 @@ pub const Def = struct {
     args: []const []const u8,
     deconstruct_args: bool,
     body: Expression,
-    lazy: bool,
 
     const Self = @This();
 
-    pub fn init(args: []const []const u8, deconstruct_args: bool, lazy: bool, body: Expression) Self {
+    pub fn init(args: []const []const u8, deconstruct_args: bool, body: Expression) Self {
         return .{
             .args = args,
             .deconstruct_args = deconstruct_args,
             .body = body,
-            .lazy = lazy,
         };
     }
 
@@ -132,7 +122,6 @@ test "def_ref" {
     var s = Def.init(
         &[_][]const u8{},
         false,
-        false,
         (try Ref.init(alloc, KindRef{ .basic = "uwu" })).interface,
     );
     var res = try s.eval(alloc, io, &dummy);
@@ -145,30 +134,6 @@ pub const KindRef = union(enum) {
     lambda: *Def,
 };
 
-pub const Lazy = struct {
-    expr: Expression,
-    interface: Expression = .{
-        .ptr = undefined,
-        .typ = .lazy,
-        .scope = .local,
-        .vtable = .{ .eval = eval },
-    },
-
-    const Self = @This();
-
-    pub fn init(alloc: Allocator, expr: Expression) !*Self {
-        const res = try alloc.create(Self);
-        res.* = .{ .expr = expr };
-        res.interface.ptr = res;
-        return res;
-    }
-
-    pub fn eval(ptr: *anyopaque, _: Allocator, _: std.Io, _: *Expression.Context) Expression.Errors!Expression {
-        const self: *Self = @ptrCast(@alignCast(ptr));
-        return self.expr;
-    }
-};
-
 pub const Ref = Expression.Literal(KindRef, .reference);
 
 pub fn Custom(
@@ -177,7 +142,6 @@ pub fn Custom(
     comptime deconstruct: bool,
     comptime scope: Expression.Scope,
     comptime custom_eval: *const fn (*anyopaque, Allocator, std.Io, *Expression.Context) Expression.Errors!Expression,
-    comptime lazy: bool,
 ) type {
     return struct {
         interface: Expression = .{
@@ -192,7 +156,7 @@ pub fn Custom(
             self.* = .{};
             self.interface.ptr = self;
             const defn = try alloc.create(Expression.FunctionDef);
-            defn.* = Expression.FunctionDef.init(args, deconstruct, lazy, self.interface);
+            defn.* = Expression.FunctionDef.init(args, deconstruct, self.interface);
             try ctx.functions.put(name, defn);
         }
 

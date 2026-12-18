@@ -39,7 +39,6 @@ pub const Cases = Expression.CustomFunction(
     true,
     .global,
     evalCases,
-    true,
 );
 
 test {

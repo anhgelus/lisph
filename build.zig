@@ -10,7 +10,7 @@ pub fn build(b: *std.Build) void {
             .root_source_file = b.path("interpreter/root.zig"),
             .optimize = optimize,
             .target = target,
-            .strip = optimize != .Debug,
+            .strip = optimize != .debug,
         }),
     });
 
@@ -20,7 +20,7 @@ pub fn build(b: *std.Build) void {
             .root_source_file = b.path("src/root.zig"),
             .optimize = optimize,
             .target = target,
-            .strip = optimize != .Debug,
+            .strip = optimize != .debug,
         }),
     });
     std_lib.step.dependOn(&interpreter_lib.step);
@@ -28,10 +28,10 @@ pub fn build(b: *std.Build) void {
 
     const fmt = b.addFmt(.{
         .paths = &.{
-            "interpreter/",
-            "src/",
-            "build.zig",
-            "build.zig.zon",
+            b.path("interpreter/"),
+            b.path("src/"),
+            b.path("build.zig"),
+            b.path("build.zig.zon"),
         },
     });
     interpreter_lib.step.dependOn(&fmt.step);
@@ -43,7 +43,7 @@ pub fn build(b: *std.Build) void {
             .root_source_file = b.path("src/main.zig"),
             .optimize = optimize,
             .target = target,
-            .strip = optimize != .Debug,
+            .strip = optimize != .debug,
         }),
     });
     exe.root_module.addImport("interpreter", interpreter_lib.root_module);

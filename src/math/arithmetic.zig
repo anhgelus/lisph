@@ -48,7 +48,6 @@ fn Eval(comptime op: Operator) type {
                 true,
                 .global,
                 eval,
-                false,
             );
         }
     };

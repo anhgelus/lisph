@@ -51,7 +51,6 @@ fn Eval(comptime op: Operator) type {
                 true,
                 .global,
                 eval,
-                false,
             );
         }
     };
@@ -76,7 +75,6 @@ pub const Not = Expression.CustomFunction(
     true,
     .global,
     evalNot,
-    false,
 );
 
 test {
