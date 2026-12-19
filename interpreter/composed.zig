@@ -186,6 +186,7 @@ test "string" {
 pub fn parseList(l: *Lexer, alloc: Allocator) !*Expression.List {
     l.consume();
     const list = try Expression.List.init(alloc);
+    _ = l.skipSeparator(true);
     var tok = l.peek();
     while (tok) |it| : (tok = l.peek()) {
         if (it.kind == .list_end) break;
@@ -216,6 +217,15 @@ test "list" {
     try expect(r.len == 1);
     try expect(r.content.first == r.content.last);
     var sub = Expression.List.Item.from(r.content.first.?);
+    try expect(sub.content.typ == .string);
+    try expect(std.mem.eql(u8, sub.content.as(Expression.String).content, "foo"));
+
+    l = Lexer{ .iterator = .{ .bytes = "[ foo ]", .i = 0 } };
+    s = try parseList(&l, alloc);
+    r = (try s.interface.eval(alloc, io, &dummy)).as(Expression.List);
+    try expect(r.len == 1);
+    try expect(r.content.first == r.content.last);
+    sub = Expression.List.Item.from(r.content.first.?);
     try expect(sub.content.typ == .string);
     try expect(std.mem.eql(u8, sub.content.as(Expression.String).content, "foo"));
 

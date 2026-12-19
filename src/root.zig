@@ -91,7 +91,10 @@ test "fibonacci" {
         \\  (if (< $i 2)
         \\    1
         \\    (+
-        \\      (fibo (- $i 1))
+        \\      (do [
+        \\          (echo "i dont understand why it doesn't work :(")
+        \\          (fibo (- $i 1))
+        \\      ])
         \\      (fibo (- $i 2))))
         \\
         \\(echo $(fibo 0))

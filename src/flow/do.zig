@@ -10,21 +10,23 @@ fn evalDo(_: *anyopaque, parent: Allocator, io: std.Io, ctx: *lisph.Context) Err
     const exec = (try ctx.getVariable("exec").?.local.eval(parent, io, ctx)).as(Expression.List);
     if (exec.len == 0) return Errors.IllegalOperation;
     var iter = exec.iterator();
-    var i: usize = 0;
     var arena = std.heap.ArenaAllocator.init(parent);
     defer arena.deinit();
     const alloc = arena.allocator();
     var sub = try ctx.clone(alloc);
     var last: Expression = undefined;
     while (iter.next()) |it| {
-        last = try it.eval(alloc, io, &sub);
-        i += 1;
+        if (iter.current.?.next == null) {
+            last = try it.eval(parent, io, &sub);
+        } else {
+            _ = try it.eval(alloc, io, &sub);
+        }
     }
     return last;
 }
 
 pub const Do = Expression.CustomFunction(
-    "cases",
+    "do",
     &[_][]const u8{"exec"},
     false,
     .global,
