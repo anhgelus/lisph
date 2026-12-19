@@ -13,6 +13,7 @@ pub const Call = struct {
         },
         .typ = .function,
     },
+    ctx: ?*Expression.Context = null,
 
     const Self = @This();
 
@@ -23,13 +24,24 @@ pub const Call = struct {
         return self;
     }
 
-    pub fn eval(ptr: *anyopaque, alloc: Allocator, io: std.Io, ctx: *Expression.Context) Expression.Errors!Expression {
+    pub fn eval(ptr: *anyopaque, alloc: Allocator, io: std.Io, parent_ctx: *Expression.Context) Expression.Errors!Expression {
         const self: *Self = @ptrCast(@alignCast(ptr));
-        const body = try ctx.getFunction(alloc, self.ref.content);
+        var ctx = self.ctx orelse parent_ctx;
+        var ctx_closure = try ctx.clone(alloc);
+        // get from parent context to allow recursion
+        const body = try parent_ctx.getFunction(alloc, self.ref.content);
         if (body.deconstruct_args) {
             if (body.args.len != self.args.len) return Expression.Errors.InvalidFunctionArguments;
-            for (0.., body.args) |i, k|
-                try ctx.variables.put(k, self.args[i]);
+            for (0.., body.args) |i, k| {
+                var arg = self.args[i];
+                // set function call to current context to encapsulate local variables
+                if (arg.typ == .function) {
+                    const sub = try alloc.create(Expression.Context);
+                    sub.* = try ctx_closure.clone(alloc);
+                    arg.as(Self).ctx = sub;
+                }
+                try ctx.variables.put(k, arg);
+            }
         } else {
             std.debug.assert(body.args.len == 1);
             const l = try Expression.List.init(alloc);

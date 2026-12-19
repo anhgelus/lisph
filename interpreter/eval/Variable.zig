@@ -31,14 +31,10 @@ pub fn eval(ptr: *anyopaque, alloc: Allocator, io: std.Io, ctx: *Expression.Cont
 }
 
 pub fn set(self: *Self, alloc: Allocator, io: std.Io, ctx: *Expression.Context, value: Expression) !void {
-    var res: ?Expression = null;
-    if (!ctx.variables.contains(self.name)) {
-        res = try value.eval(alloc, io, ctx);
-        self.interface.typ = res.?.typ;
-    }
-    if (self.interface.typ != value.typ) return Expression.Errors.InvalidCast;
-    if (res == null) res = try value.eval(alloc, io, ctx);
-    try ctx.variables.put(self.name, res.?);
+    const res = try value.eval(alloc, io, ctx);
+    if (ctx.variables.get(self.name)) |v|
+        if (res.typ != v.typ) return Expression.Errors.InvalidCast;
+    try ctx.variables.put(self.name, res);
 }
 
 test "var eval" {

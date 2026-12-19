@@ -95,9 +95,7 @@ const Subprocess = struct {
             const res = try item.eval(alloc, io, ctx);
             var content = try std.ArrayList(u8).initCapacity(alloc, 2);
             try Expression.ComposedString.from(alloc, io, ctx, res, &content);
-            std.debug.print("{s}\n", .{content.items});
             argv[i] = try content.toOwnedSlice(alloc);
-            i += 1;
         }
         const stdio: std.process.SpawnOptions.StdIo = comptime if (builtin.is_test) .ignore else .inherit;
         var child = std.process.spawn(io, .{
