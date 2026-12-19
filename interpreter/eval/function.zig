@@ -24,8 +24,13 @@ pub const Call = struct {
         return self;
     }
 
-    pub fn eval(ptr: *anyopaque, alloc: Allocator, io: std.Io, parent_ctx: *Expression.Context) Expression.Errors!Expression {
+    pub fn eval(ptr: *anyopaque, parent_alloc: Allocator, io: std.Io, parent_ctx: *Expression.Context) Expression.Errors!Expression {
         const self: *Self = @ptrCast(@alignCast(ptr));
+        // create arena storing local stack
+        var arena = std.heap.ArenaAllocator.init(parent_alloc);
+        defer arena.deinit();
+        var alloc = arena.allocator();
+
         var ctx = self.ctx orelse parent_ctx;
         var ctx_closure = try ctx.clone(alloc);
         // get from parent context to allow recursion
@@ -48,7 +53,7 @@ pub const Call = struct {
             for (self.args) |arg| try l.append(arg);
             try ctx.variables.put(body.args[0], l.interface);
         }
-        return try body.eval(alloc, io, ctx);
+        return try body.eval(parent_alloc, io, ctx);
     }
 
     pub fn from(expr: Expression) Expression.Errors.InvalidCast!*Self {

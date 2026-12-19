@@ -14,14 +14,15 @@ fn parseCommandArgs(alloc: Allocator, ctx: *lisph.Context) !*Expression.Function
         .list => {
             const l = raw_args.as(Expression.List);
             std.debug.assert(l.iter_order == .first_to_last);
-            var a = try std.ArrayList([]const u8).initCapacity(alloc, l.len);
+            args = try alloc.alloc([]const u8, l.len);
             var current = l.content.first;
+            var i: u8 = 0;
             while (current) |it| : (current = it.next) {
                 const res = Expression.List.Item.from(it).content;
                 if (res.typ != .string) return Errors.InvalidCast;
-                try a.append(alloc, res.as(Expression.String).content);
+                args[i] = res.as(Expression.String).content;
+                i += 1;
             }
-            args = try a.toOwnedSlice(alloc);
             deconstruct = true;
         },
         .string => {
@@ -32,10 +33,13 @@ fn parseCommandArgs(alloc: Allocator, ctx: *lisph.Context) !*Expression.Function
         else => return Errors.InvalidCast,
     }
     const def = try alloc.create(Expression.FunctionDef);
+    const body = ctx.getVariable("body").?.local;
+    // definitions' body MUST NOT use its local context
+    if (body.typ == .function) body.as(lisph.Expression.Function).ctx = null;
     def.* = .{
         .args = args,
         .deconstruct_args = deconstruct,
-        .body = ctx.getVariable("body").?.local,
+        .body = body,
     };
     return def;
 }
