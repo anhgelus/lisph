@@ -11,6 +11,7 @@ interface: Expression = .{
     },
     .typ = .variable,
 },
+cached: ?Expression = null,
 
 const Self = @This();
 
@@ -23,11 +24,13 @@ pub fn init(alloc: Allocator, name: []const u8) !*Self {
 
 pub fn eval(ptr: *anyopaque, alloc: Allocator, io: std.Io, ctx: *Expression.Context) Expression.Errors!Expression {
     const self: *Self = @ptrCast(@alignCast(ptr));
+    if (self.cached) |it| return it;
     const res = ctx.getVariable(self.name) orelse return Expression.Errors.UnknownVariable;
-    return switch (res) {
+    self.cached = switch (res) {
         .local => |expr| try expr.eval(alloc, io, ctx),
         .environ => |env| (try Expression.String.init(alloc, env)).interface,
     };
+    return self.cached.?;
 }
 
 pub fn set(self: *Self, alloc: Allocator, io: std.Io, ctx: *Expression.Context, value: Expression) !void {

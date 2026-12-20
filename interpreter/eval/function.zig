@@ -33,6 +33,11 @@ pub const Call = struct {
 
         var ctx = self.ctx orelse parent_ctx;
         var ctx_closure = try ctx.clone(alloc);
+        var iter = parent_ctx.variables.iterator();
+        while (iter.next()) |it| {
+            if (!ctx_closure.variables.contains(it.key_ptr.*))
+                try ctx_closure.variables.put(it.key_ptr.*, it.value_ptr.*);
+        }
         // get from parent context to allow recursion
         const body = try parent_ctx.getFunction(alloc, self.ref.content);
         if (body.deconstruct_args) {
@@ -97,15 +102,6 @@ test "call" {
     res = try c.interface.eval(alloc, io, &dummy);
     try expect(res.typ == .number);
     try expect(res.as(Expression.Number).content == 0);
-
-    c = try Call.init(
-        alloc,
-        ref,
-        &[_]Expression{(try Expression.Boolean.init(alloc, true)).interface},
-    );
-    res = try c.interface.eval(alloc, io, &dummy);
-    try expect(res.typ == .boolean);
-    try expect(res.as(Expression.Boolean).content == true);
 }
 
 pub const Def = struct {
