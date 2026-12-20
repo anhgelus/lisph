@@ -69,12 +69,23 @@ pub const Scope = enum {
 ptr: *anyopaque,
 vtable: struct {
     eval: *const fn (*anyopaque, Allocator, std.Io, *Context) Errors!Expression,
+    set_scope: ?*const fn (*anyopaque, ?*Context) void = null,
 },
 typ: Type,
 scope: Scope = .local,
 
 pub fn eval(self: Expression, alloc: Allocator, io: std.Io, ctx: *Context) Errors!Expression {
     return try self.vtable.eval(self.ptr, alloc, io, ctx);
+}
+
+pub fn set_scope(self: Expression, alloc: Allocator, ctx: ?*Context) !void {
+    if (self.vtable.set_scope) |scope| {
+        scope(self.ptr, if (ctx) |closure| blk: {
+            const c = try alloc.create(Context);
+            c.* = try closure.clone(alloc);
+            break :blk c;
+        } else null);
+    }
 }
 
 pub inline fn as(self: Expression, comptime T: type) *T {

@@ -8,10 +8,11 @@ interface: Expression = .{
     .ptr = undefined,
     .vtable = .{
         .eval = eval,
+        .set_scope = set_scope,
     },
     .typ = .variable,
 },
-cached: ?Expression = null,
+ctx: ?*Expression.Context = null,
 
 const Self = @This();
 
@@ -22,15 +23,21 @@ pub fn init(alloc: Allocator, name: []const u8) !*Self {
     return self;
 }
 
-pub fn eval(ptr: *anyopaque, alloc: Allocator, io: std.Io, ctx: *Expression.Context) Expression.Errors!Expression {
+pub fn set_scope(ptr: *anyopaque, ctx: ?*Expression.Context) void {
     const self: *Self = @ptrCast(@alignCast(ptr));
-    if (self.cached) |it| return it;
+    // never override scope, otherwise recursion is impossible
+    if (self.ctx != null and ctx != null) return;
+    self.ctx = ctx;
+}
+
+pub fn eval(ptr: *anyopaque, alloc: Allocator, io: std.Io, parent_ctx: *Expression.Context) Expression.Errors!Expression {
+    const self: *Self = @ptrCast(@alignCast(ptr));
+    const ctx = self.ctx orelse parent_ctx;
     const res = ctx.getVariable(self.name) orelse return Expression.Errors.UnknownVariable;
-    self.cached = switch (res) {
+    return switch (res) {
         .local => |expr| try expr.eval(alloc, io, ctx),
         .environ => |env| (try Expression.String.init(alloc, env)).interface,
     };
-    return self.cached.?;
 }
 
 pub fn set(self: *Self, alloc: Allocator, io: std.Io, ctx: *Expression.Context, value: Expression) !void {

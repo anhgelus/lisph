@@ -64,4 +64,10 @@ pub fn build(b: *std.Build) void {
 
     const check = b.step("check", "Check if it compiles");
     check.dependOn(&exe.step);
+
+    const run_step = b.step("run", "Run artifact");
+    const run_exe = b.addRunArtifact(exe);
+    run_exe.addPassthruArgs();
+    run_exe.step.dependOn(&exe.step);
+    run_step.dependOn(&run_exe.step);
 }

@@ -10,6 +10,7 @@ pub const Call = struct {
         .ptr = undefined,
         .vtable = .{
             .eval = eval,
+            .set_scope = set_scope,
         },
         .typ = .function,
     },
@@ -24,32 +25,24 @@ pub const Call = struct {
         return self;
     }
 
-    pub fn eval(ptr: *anyopaque, parent_alloc: Allocator, io: std.Io, parent_ctx: *Expression.Context) Expression.Errors!Expression {
+    pub fn set_scope(ptr: *anyopaque, ctx: ?*Expression.Context) void {
         const self: *Self = @ptrCast(@alignCast(ptr));
-        // create arena storing local stack
-        var arena = std.heap.ArenaAllocator.init(parent_alloc);
-        defer arena.deinit();
-        var alloc = arena.allocator();
+        // never override scope, otherwise recursion is impossible
+        if (self.ctx != null and ctx != null) return;
+        self.ctx = ctx;
+    }
+
+    pub fn eval(ptr: *anyopaque, alloc: Allocator, io: std.Io, parent_ctx: *Expression.Context) Expression.Errors!Expression {
+        const self: *Self = @ptrCast(@alignCast(ptr));
 
         var ctx = self.ctx orelse parent_ctx;
         var ctx_closure = try ctx.clone(alloc);
-        var iter = parent_ctx.variables.iterator();
-        while (iter.next()) |it| {
-            if (!ctx_closure.variables.contains(it.key_ptr.*))
-                try ctx_closure.variables.put(it.key_ptr.*, it.value_ptr.*);
-        }
         // get from parent context to allow recursion
         const body = try parent_ctx.getFunction(alloc, self.ref.content);
         if (body.deconstruct_args) {
             if (body.args.len != self.args.len) return Expression.Errors.InvalidFunctionArguments;
-            for (0.., body.args) |i, k| {
-                var arg = self.args[i];
-                // set function call to current context to encapsulate local variables
-                if (arg.typ == .function) {
-                    const sub = try alloc.create(Expression.Context);
-                    sub.* = try ctx_closure.clone(alloc);
-                    arg.as(Self).ctx = sub;
-                }
+            for (self.args, body.args) |arg, k| {
+                try arg.set_scope(alloc, &ctx_closure);
                 try ctx.variables.put(k, arg);
             }
         } else {
@@ -58,7 +51,7 @@ pub const Call = struct {
             for (self.args) |arg| try l.append(arg);
             try ctx.variables.put(body.args[0], l.interface);
         }
-        return try body.eval(parent_alloc, io, ctx);
+        return try body.eval(alloc, io, ctx);
     }
 
     pub fn from(expr: Expression) Expression.Errors.InvalidCast!*Self {

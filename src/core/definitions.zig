@@ -35,7 +35,8 @@ fn parseCommandArgs(alloc: Allocator, ctx: *lisph.Context) !*Expression.Function
     const def = try alloc.create(Expression.FunctionDef);
     const body = ctx.getVariable("body").?.local;
     // definitions' body MUST NOT use its local context
-    if (body.typ == .function) body.as(lisph.Expression.Function).ctx = null;
+    //TODO: pass the context above
+    try body.set_scope(alloc, null);
     def.* = .{
         .args = args,
         .deconstruct_args = deconstruct,
