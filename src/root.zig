@@ -97,6 +97,7 @@ test "fibonacci" {
         \\(echo (fibo 0))
         \\(echo (fibo 1))
         \\(echo (fibo 3))
+        \\(echo (fibo 5))
     );
     try script.run(alloc, io, &dummy);
 }
