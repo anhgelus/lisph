@@ -38,11 +38,15 @@ pub const Token = struct {
     kind: Kind,
     content: []const u8,
     is_identifier: bool,
+    char: usize,
+    line: usize,
 };
 
 iterator: Iterator,
 before: ?Token = null,
 next_string: bool = false,
+line: usize = 1,
+char: usize = 0,
 
 pub fn next(self: *Self) ?Token {
     if (self.before) |it| {
@@ -53,12 +57,25 @@ pub fn next(self: *Self) ?Token {
     var end = beg;
     var current_kind: ?Kind = null;
     var is_identifier = false;
+    var new_line = false;
+    defer {
+        if (new_line) self.line += 1;
+    }
     iter: while (self.iterator.nextCodepointSlice()) |rune| {
+        if (new_line) {
+            self.line += 1;
+            new_line = false;
+        }
+        self.char += 1;
         if (eql(u8, rune, "#")) {
             while (self.iterator.nextCodepointSlice()) |r| {
+                self.char += 1;
                 if (eql(u8, r, "\n")) break;
             }
+            new_line = true;
             current_kind = .separator;
+        } else if (eql(u8, rune, "\n")) {
+            new_line = true;
         }
         end = self.iterator.i;
         if (self.next_string or rune.len > 1) {
@@ -109,6 +126,8 @@ pub fn next(self: *Self) ?Token {
         .kind = current_kind orelse return null,
         .content = self.iterator.bytes[beg..end],
         .is_identifier = is_identifier,
+        .char = self.char,
+        .line = self.line,
     };
 }
 
@@ -152,14 +171,6 @@ pub fn kindOf(rune: u8, before: ?Kind) Kind {
         else
             .string_content,
     };
-}
-
-fn testNext() ?Token {
-    return null;
-}
-
-fn testNext2() ?Token {
-    return Token{ .content = ")", .kind = .function_end };
 }
 
 fn testBasicLexer(content: []const u8, k: Kind) !void {
@@ -262,22 +273,29 @@ test "comment" {
     var tok = l.next().?;
     try expect(tok.is_identifier);
     try expect(eql(u8, tok.content, "foo"));
+    try expect(tok.line == 1);
     tok = l.next().?;
     try expect(tok.kind == .separator);
     try expect(eql(u8, tok.content, "\n"));
+    try expect(tok.line == 1);
     tok = l.next().?;
     try expect(tok.is_identifier);
     try expect(eql(u8, tok.content, "bar"));
+    try expect(tok.line == 2);
     tok = l.next().?;
     try expect(tok.kind == .separator);
     try expect(eql(u8, tok.content, " # comment\n"));
+    try expect(tok.line == 2);
     tok = l.next().?;
     try expect(tok.is_identifier);
     try expect(eql(u8, tok.content, "hello"));
+    try expect(tok.line == 3);
     tok = l.next().?;
     try expect(tok.kind == .separator);
     try expect(eql(u8, tok.content, " "));
+    try expect(tok.line == 3);
     tok = l.next().?;
     try expect(tok.is_identifier);
     try expect(eql(u8, tok.content, "world"));
+    try expect(tok.line == 3);
 }

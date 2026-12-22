@@ -101,3 +101,21 @@ test "fibonacci" {
     );
     try script.run(alloc, io, &dummy);
 }
+
+test "inline" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    var th = std.Io.Threaded.init(alloc, .{});
+    const io = th.io();
+
+    var dummy = try lisph.Expression.Context.dummy(alloc);
+
+    try register(alloc, &dummy);
+
+    var script = try lisph.parse(alloc,
+        \\(echo foo)(echo bar)
+        \\(echo foo) (echo bar)
+    );
+    try script.run(alloc, io, &dummy);
+}
