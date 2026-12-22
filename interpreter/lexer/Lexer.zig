@@ -54,6 +54,12 @@ pub fn next(self: *Self) ?Token {
     var current_kind: ?Kind = null;
     var is_identifier = false;
     iter: while (self.iterator.nextCodepointSlice()) |rune| {
+        if (eql(u8, rune, "#")) {
+            while (self.iterator.nextCodepointSlice()) |r| {
+                if (eql(u8, r, "\n")) break;
+            }
+            current_kind = .separator;
+        }
         end = self.iterator.i;
         if (self.next_string or rune.len > 1) {
             self.next_string = false;
@@ -140,6 +146,7 @@ pub fn kindOf(rune: u8, before: ?Kind) Kind {
         '&' => .reference,
         '{' => if (before == null) .variable_beg else .string_content,
         '}' => .variable_end,
+        '#' => .separator,
         else => if ((rune <= '9' and rune >= '0') and (before == null or before.? == .number))
             .number
         else
@@ -240,4 +247,37 @@ test "complexe" {
     tok = l.next().?;
     try expect(tok.kind == .variable_end);
     try expect(l.next() == null);
+}
+
+test "comment" {
+    var l = Self{ .iterator = Iterator{
+        .bytes =
+        \\foo
+        \\bar # comment
+        \\hello world
+        ,
+        .i = 0,
+    } };
+
+    var tok = l.next().?;
+    try expect(tok.is_identifier);
+    try expect(eql(u8, tok.content, "foo"));
+    tok = l.next().?;
+    try expect(tok.kind == .separator);
+    try expect(eql(u8, tok.content, "\n"));
+    tok = l.next().?;
+    try expect(tok.is_identifier);
+    try expect(eql(u8, tok.content, "bar"));
+    tok = l.next().?;
+    try expect(tok.kind == .separator);
+    try expect(eql(u8, tok.content, " # comment\n"));
+    tok = l.next().?;
+    try expect(tok.is_identifier);
+    try expect(eql(u8, tok.content, "hello"));
+    tok = l.next().?;
+    try expect(tok.kind == .separator);
+    try expect(eql(u8, tok.content, " "));
+    tok = l.next().?;
+    try expect(tok.is_identifier);
+    try expect(eql(u8, tok.content, "world"));
 }
