@@ -13,6 +13,7 @@ interface: Expression = .{
     .ptr = undefined,
     .vtable = .{
         .eval = eval,
+        .clone = expr_clone,
     },
     .typ = .list,
 },
@@ -44,6 +45,11 @@ pub fn append(self: *Self, expr: Expression) !void {
         self.content.append(&item.node)
     else
         self.content.prepend(&item.node);
+}
+
+fn expr_clone(ptr: *anyopaque, alloc: Allocator) Allocator.Error!*anyopaque {
+    const self: *Self = @ptrCast(@alignCast(ptr));
+    return try self.clone(alloc);
 }
 
 pub fn clone(self: *Self, parent: Allocator) !*Self {

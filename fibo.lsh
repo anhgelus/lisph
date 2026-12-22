@@ -11,4 +11,6 @@ defn
 (echo (fibo 1))
 (echo (fibo 2))
 (echo (fibo 3))
+(echo (fibo 5))
+(echo (fibo 15))
 

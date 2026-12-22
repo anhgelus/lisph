@@ -64,10 +64,13 @@ pub fn getVariable(self: @This(), key: []const u8) ?Variable {
 
 const Subprocess = struct {
     name: []const u8,
-    arg_name: []const u8,
+    comptime arg_name: []const u8 = "args",
     interface: Expression = .{
         .ptr = undefined,
-        .vtable = .{ .eval = eval },
+        .vtable = .{
+            .eval = eval,
+            .clone = Self.clone,
+        },
         .typ = .function,
     },
 
@@ -78,6 +81,11 @@ const Subprocess = struct {
         self.* = .{ .name = name, .arg_name = arg_name };
         self.interface.ptr = self;
         return self;
+    }
+
+    pub fn clone(ptr: *anyopaque, alloc: Allocator) Allocator.Error!*anyopaque {
+        const self: *Self = @ptrCast(@alignCast(ptr));
+        return try Self.init(alloc, self.name, self.arg_name);
     }
 
     pub fn eval(ptr: *anyopaque, parent: Allocator, io: std.Io, ctx: *Expression.Context) Expression.Errors!Expression {

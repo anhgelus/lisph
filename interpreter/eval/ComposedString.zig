@@ -10,6 +10,7 @@ interface: Expression = .{
     .ptr = undefined,
     .vtable = .{
         .eval = eval,
+        .clone = clone,
     },
     .typ = .string,
 },
@@ -29,6 +30,11 @@ pub fn eval(ptr: *anyopaque, alloc: Allocator, io: std.Io, ctx: *Expression.Cont
         try from(alloc, io, ctx, res, &content);
     }
     return (try Expression.String.init(alloc, try content.toOwnedSlice(alloc))).interface;
+}
+
+pub fn clone(ptr: *anyopaque, alloc: Allocator) Allocator.Error!*anyopaque {
+    const self: *Self = @ptrCast(@alignCast(ptr));
+    return try init(alloc, self.content);
 }
 
 pub fn from(alloc: Allocator, io: std.Io, ctx: *Expression.Context, expr: Expression, acc: *std.ArrayList(u8)) !void {

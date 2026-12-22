@@ -11,6 +11,7 @@ pub const Call = struct {
         .vtable = .{
             .eval = eval,
             .set_scope = set_scope,
+            .clone = clone,
         },
         .typ = .function,
     },
@@ -32,8 +33,17 @@ pub const Call = struct {
         self.ctx = ctx;
     }
 
-    pub fn eval(ptr: *anyopaque, alloc: Allocator, io: std.Io, parent_ctx: *Expression.Context) Expression.Errors!Expression {
+    pub fn clone(ptr: *anyopaque, alloc: Allocator) Allocator.Error!*anyopaque {
         const self: *Self = @ptrCast(@alignCast(ptr));
+        return try init(alloc, self.ref, self.args);
+    }
+
+    pub fn eval(ptr: *anyopaque, parent_alloc: Allocator, io: std.Io, parent_ctx: *Expression.Context) Expression.Errors!Expression {
+        const self: *Self = @ptrCast(@alignCast(ptr));
+        // local stack
+        var arena = std.heap.ArenaAllocator.init(parent_alloc);
+        defer arena.deinit();
+        const alloc = arena.allocator();
 
         var ctx = self.ctx orelse parent_ctx;
         var ctx_closure = try ctx.clone(alloc);
@@ -42,8 +52,11 @@ pub const Call = struct {
         if (body.deconstruct_args) {
             if (body.args.len != self.args.len) return Expression.Errors.InvalidFunctionArguments;
             for (self.args, body.args) |arg, k| {
-                try arg.set_scope(alloc, &ctx_closure);
-                try ctx.variables.put(k, arg);
+                const a = try arg.clone(alloc);
+                const c = try alloc.create(Expression.Context);
+                c.* = try ctx_closure.clone(alloc);
+                a.set_scope(c);
+                try ctx.variables.put(k, a);
             }
         } else {
             std.debug.assert(body.args.len == 1);
@@ -51,7 +64,7 @@ pub const Call = struct {
             for (self.args) |arg| try l.append(arg);
             try ctx.variables.put(body.args[0], l.interface);
         }
-        return try body.eval(alloc, io, ctx);
+        return try body.eval(parent_alloc, io, ctx);
     }
 
     pub fn from(expr: Expression) Expression.Errors.InvalidCast!*Self {
@@ -152,7 +165,10 @@ pub fn Custom(
     return struct {
         interface: Expression = .{
             .ptr = undefined,
-            .vtable = .{ .eval = eval },
+            .vtable = .{
+                .eval = eval,
+                .clone = clone,
+            },
             .typ = .function,
             .scope = scope,
         },
@@ -164,6 +180,10 @@ pub fn Custom(
             const defn = try alloc.create(Expression.FunctionDef);
             defn.* = Expression.FunctionDef.init(args, deconstruct, self.interface);
             try ctx.functions.put(name, defn);
+        }
+
+        fn clone(ptr: *anyopaque, _: Allocator) Allocator.Error!*anyopaque {
+            return ptr;
         }
 
         pub fn eval(

@@ -9,6 +9,7 @@ interface: Expression = .{
     .vtable = .{
         .eval = eval,
         .set_scope = set_scope,
+        .clone = clone,
     },
     .typ = .variable,
 },
@@ -28,6 +29,11 @@ pub fn set_scope(ptr: *anyopaque, ctx: ?*Expression.Context) void {
     // never override scope, otherwise recursion is impossible
     if (self.ctx != null and ctx != null) return;
     self.ctx = ctx;
+}
+
+pub fn clone(ptr: *anyopaque, alloc: Allocator) Allocator.Error!*anyopaque {
+    const self: *Self = @ptrCast(@alignCast(ptr));
+    return try init(alloc, self.name);
 }
 
 pub fn eval(ptr: *anyopaque, alloc: Allocator, io: std.Io, parent_ctx: *Expression.Context) Expression.Errors!Expression {

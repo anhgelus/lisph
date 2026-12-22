@@ -70,6 +70,7 @@ ptr: *anyopaque,
 vtable: struct {
     eval: *const fn (*anyopaque, Allocator, std.Io, *Context) Errors!Expression,
     set_scope: ?*const fn (*anyopaque, ?*Context) void = null,
+    clone: *const fn (*anyopaque, Allocator) Allocator.Error!*anyopaque,
 },
 typ: Type,
 scope: Scope = .local,
@@ -78,14 +79,19 @@ pub fn eval(self: Expression, alloc: Allocator, io: std.Io, ctx: *Context) Error
     return try self.vtable.eval(self.ptr, alloc, io, ctx);
 }
 
-pub fn set_scope(self: Expression, alloc: Allocator, ctx: ?*Context) !void {
+pub fn set_scope(self: Expression, ctx: ?*Context) void {
     if (self.vtable.set_scope) |scope| {
-        scope(self.ptr, if (ctx) |closure| blk: {
-            const c = try alloc.create(Context);
-            c.* = try closure.clone(alloc);
-            break :blk c;
-        } else null);
+        scope(self.ptr, ctx);
     }
+}
+
+pub fn clone(self: Expression, alloc: Allocator) !Expression {
+    return .{
+        .ptr = try self.vtable.clone(self.ptr, alloc),
+        .vtable = self.vtable,
+        .typ = self.typ,
+        .scope = self.scope,
+    };
 }
 
 pub inline fn as(self: Expression, comptime T: type) *T {
@@ -114,6 +120,7 @@ pub fn Literal(comptime V: type, comptime t: Type) type {
             self.interface.ptr = self;
             self.interface.vtable = .{
                 .eval = Self.eval,
+                .clone = Self.clone,
             };
             return self;
         }
@@ -121,6 +128,11 @@ pub fn Literal(comptime V: type, comptime t: Type) type {
         pub fn eval(ptr: *anyopaque, _: Allocator, _: std.Io, _: *Expression.Context) Expression.Errors!Expression {
             const self: *Self = @ptrCast(@alignCast(ptr));
             return self.interface;
+        }
+
+        pub fn clone(ptr: *anyopaque, alloc: Allocator) Allocator.Error!*anyopaque {
+            const self: *Self = @ptrCast(@alignCast(ptr));
+            return try init(alloc, self.content);
         }
 
         pub fn from(expr: Expression) Expression.Errors.InvalidCast!*Self {
@@ -137,7 +149,7 @@ pub const Root = struct {
 
     pub fn eval(self: Root, parent: Allocator, io: std.Io, ctx: *Expression.Context) Expression.Errors!void {
         var arena = std.heap.ArenaAllocator.init(parent);
-        defer arena.deinit();
+        //defer arena.deinit();
         const alloc = arena.allocator();
         var sub = try ctx.clone(alloc);
         const res = try self.expr.eval(
@@ -168,7 +180,10 @@ pub const Root = struct {
 pub const Empty = struct {
     interface: Expression = .{
         .ptr = undefined,
-        .vtable = .{ .eval = Self.eval },
+        .vtable = .{
+            .eval = Self.eval,
+            .clone = Self.clone,
+        },
         .typ = .empty,
     },
 
@@ -179,6 +194,10 @@ pub const Empty = struct {
         self.* = .{};
         self.interface.ptr = self;
         return self;
+    }
+
+    pub fn clone(ptr: *anyopaque, _: Allocator) !*anyopaque {
+        return ptr;
     }
 
     pub fn eval(ptr: *anyopaque, _: Allocator, _: std.Io, _: *Expression.Context) Expression.Errors!Expression {
