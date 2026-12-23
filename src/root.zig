@@ -10,6 +10,7 @@ const bitwise = @import("math/bitwise.zig");
 const flow_conds = @import("flow/conds.zig");
 const flow_cases = @import("flow/cases.zig");
 const flow_do = @import("flow/do.zig");
+const io_exists = @import("io/file.zig");
 const expect = std.testing.expect;
 
 pub fn register(alloc: Allocator, ctx: *lisph.Context) !void {
@@ -49,6 +50,8 @@ pub fn register(alloc: Allocator, ctx: *lisph.Context) !void {
     try flow_cases.Cases.register(alloc, ctx);
     try flow_do.Do.register(alloc, ctx);
     try flow_do.Exit.register(alloc, ctx);
+    // IO
+    try io_exists.Exists.register(alloc, ctx);
 }
 
 test {

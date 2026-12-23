@@ -2,41 +2,41 @@
 
 ## Defining
 
-```lisp
+```clojure
 (defn name args expr)
 ```
 defines a function where `name` is an identifier, `args` is a list of identifier and `expr` is the expression executed
 by the function.
 
-```lisp
+```clojure
 (lambda args expr)
 ```
 returns an anonymous function with `args` a list of identifier and `expr` an expression.
 
-```lisp
+```clojure
 (type a)
 ```
 returns the type of `a`.
 
-```lisp
+```clojure
 (boolean a)
 (string a)
 (number a)
 ```
 converts `a` to another type.
 
-```lisp
+```clojure
 (set name value)
 ```
 sets a variable.
 
-```lisp
+```clojure
 (export var1 var2...)
 ```
 exports `var1`, `var2`...
 
 ## Integers and booleans operators
-```lisp
+```clojure
 (+ a b)
 (- a b)
 (* a b)
@@ -46,7 +46,7 @@ exports `var1`, `var2`...
 ```
 are the mathematical operators.
 
-```lisp
+```clojure
 (= a b)
 (> a b)
 (< a b)
@@ -55,7 +55,7 @@ are the mathematical operators.
 ```
 are the mathematical comparison operators.
 
-```lisp
+```clojure
 (and a b)
 (or a b)
 (not a b)
@@ -65,7 +65,7 @@ are the mathematical comparison operators.
 ```
 are the logical operators.
 
-```lisp
+```clojure
 (| a b)
 (& a b)
 (^ a b)
@@ -77,88 +77,88 @@ are the bitwise operators.
 
 ## Control flow
 
-```lisp
+```clojure
 (if cond a b)
 ```
 executes `a` if `(= cond true)` or b otherwise.
 
-```lisp
+```clojure
 (check cond a)
 ```
 executes `a` if `(= cond true)`.
 It is equivalent to `(if cond a ())`.
 
-```lisp
+```clojure
 (case value [cond expression])
 ```
 executes the `expression` if `(= (cond $value) true)` or if `(= cond $value)`.
 This is a generalisation of the `if`.
 
-```lisp
-(do exprs)
+```clojure
+(do expr1 expr2 expr3)
 ```
-executes multiple expressions where `exprs` is a list of expressions.
+executes multiple expressions where `exprN` is an expressions.
 
 ## Lists and strings
-```lisp
+```clojure
 (append a b)
 ```
 appends `b` to `a`.
 
-```lisp
+```clojure
 (prepend a b)
 ```
 prepends `b` to `a`.
 
-```lisp
+```clojure
 (head a)
 ```
 returns the first element of `a`.
 
-```lisp
+```clojure
 (tail a)
 ```
 returns every element after the first one.
 
-```lisp
+```clojure
 (get i a)
 ```
 returns the `i`th element of `a`.
 It is more idiomatic to use `head` and `tail`.
 
-```lisp
+```clojure
 (len a)
 ```
 returns the length of `a`.
 
-```lisp
+```clojure
 (empty? a)
 ```
 returns `true` if a is empty.
 It is equivalent to `(= (len a) 0)`.
 
-```lisp
+```clojure
 (map a b)
 ```
 returns `a` mapped with `b`.
 
-```lisp
+```clojure
 (reduce l acc r)
 ```
 returns `l` reduced to `acc` with `r`.
 
-```lisp
+```clojure
 (join a b)
 ```
 returns `a` joined with `b`.
 
-```lisp
+```clojure
 (reverse a)
 ```
 returns `a` reversed.
 
 ## Stdin, stdout and stderr
-```lisp
+```clojure
 (| a b)
 (< a b)
 (> a b)
@@ -166,13 +166,13 @@ returns `a` reversed.
 ```
 are the equivalent of `a | b`, `a < b`, `a > b` and `a >> b` in POSIX Shell.
 `<<` is useless, because
-```lisp
-cat "Hello
-world"
+```clojure
+(echo "Hello
+world")
 ```
 is valid.
 
-```lisp
+```
 $stdout
 $stderr
 ```
@@ -184,18 +184,18 @@ $status
 ```
 contains the exit code of the last expression executed.
 
-```lisp
+```clojure
 (> $stderr $stdout)
 ```
 is equivalent to `2>&1` in POSIX Shell.
 
 ## Files
-```lisp
+```clojure
 (exists? a)
 ```
 returns `true` if the path `a` exists.
 
-```lisp
+```clojure
 (kind a)
 ```
 returns the kind of path `a` (file, folder, socket, pipe...).
