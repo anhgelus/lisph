@@ -2,20 +2,24 @@ const std = @import("std");
 const Allocator = std.mem.Allocator;
 const Expression = @import("Expression.zig");
 const builtin = @import("builtin");
+const debug = @import("debug.zig");
 
 variables: *std.StringHashMap(Expression),
 functions: *std.StringHashMap(*Expression.FunctionDef),
 environ: *std.process.Environ.Map,
+trace: *?debug.Trace,
 
 const Context = @This();
 
 pub fn dummy(alloc: Allocator) !Context {
     const m = try alloc.create(std.process.Environ.Map);
     m.* = .init(alloc);
-    return init(alloc, m);
+    const trace = try alloc.create(?debug.Trace);
+    trace.* = null;
+    return init(alloc, trace, m);
 }
 
-pub fn init(alloc: Allocator, environ: *std.process.Environ.Map) !Context {
+pub fn init(alloc: Allocator, trace: *?debug.Trace, environ: *std.process.Environ.Map) !Context {
     const vars = try alloc.create(std.StringHashMap(Expression));
     vars.* = .init(alloc);
     const fns = try alloc.create(std.StringHashMap(*Expression.FunctionDef));
@@ -24,6 +28,7 @@ pub fn init(alloc: Allocator, environ: *std.process.Environ.Map) !Context {
         .functions = fns,
         .variables = vars,
         .environ = environ,
+        .trace = trace,
     };
 }
 

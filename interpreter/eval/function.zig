@@ -1,6 +1,7 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const Expression = @import("Expression.zig");
+const debug = @import("debug.zig");
 const expect = std.testing.expect;
 
 pub const Call = struct {
@@ -45,6 +46,17 @@ pub const Call = struct {
         defer arena.deinit();
         const alloc = arena.allocator();
 
+        const trace_before = parent_ctx.trace.*;
+        parent_ctx.trace.* = .init(
+            .{ .line = 0, .char = 0 },
+            &trace_before,
+            switch (self.ref.content) {
+                .basic => |v| v,
+                .lambda => "lambda",
+            },
+        );
+        parent_ctx.trace.*.?.args = self.args;
+
         var ctx = self.ctx orelse parent_ctx;
         var ctx_closure = try ctx.clone(alloc);
         // get from parent context to allow recursion
@@ -64,7 +76,9 @@ pub const Call = struct {
             for (self.args) |arg| try l.append(arg);
             try ctx.variables.put(body.args[0], l.interface);
         }
-        return try body.eval(parent_alloc, io, ctx);
+        const res = try body.eval(parent_alloc, io, ctx);
+        parent_ctx.trace.* = trace_before;
+        return res;
     }
 
     pub fn from(expr: Expression) Expression.Errors.InvalidCast!*Self {
