@@ -39,5 +39,6 @@ fn run_script(alloc: std.mem.Allocator, io: std.Io, script: *lisph.Script, ctx: 
         _ = try stderr.file_writer.interface.print("script failed: {s}\n", .{@errorName(err)});
         try ctx.trace.*.?.format(&stderr.file_writer.interface);
         try stderr.file_writer.flush();
+        std.process.exit(1);
     };
 }

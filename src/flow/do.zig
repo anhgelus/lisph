@@ -56,3 +56,17 @@ test {
     try expect(res.typ == .number);
     try expect(res.as(Expression.Number).content == 1);
 }
+
+fn evalExit(_: *anyopaque, parent: Allocator, io: std.Io, ctx: *lisph.Context) Errors!Expression {
+    const n = (try ctx.getVariable("code").?.local.eval(parent, io, ctx)).as(Expression.Number);
+    if (n.content > std.math.maxInt(u8)) return Errors.IllegalOperation;
+    std.process.exit(@intCast(n.content));
+}
+
+pub const Exit = Expression.CustomFunction(
+    "exit",
+    &[_][]const u8{"code"},
+    true,
+    .global,
+    evalExit,
+);
