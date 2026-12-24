@@ -143,36 +143,32 @@ pub fn Literal(comptime V: type, comptime t: Type) type {
 }
 
 pub const Root = struct {
-    expr: Expression,
+    exprs: []Expression,
 
     const Self = @This();
 
-    pub fn eval(self: Root, parent: Allocator, io: std.Io, ctx: *Expression.Context) Expression.Errors!void {
+    pub fn eval(self: Root, parent: Allocator, io: std.Io, ctx: *Expression.Context) Errors!void {
         var arena = std.heap.ArenaAllocator.init(parent);
-        //defer arena.deinit();
+        defer arena.deinit();
         const alloc = arena.allocator();
-        var sub = try ctx.clone(alloc);
-        const res = try self.expr.eval(
-            if (self.expr.scope == .local) alloc else parent,
-            io,
-            if (self.expr.scope == .local) &sub else ctx,
-        );
-        if (res.typ != .subprocess_finished) return;
+        for (self.exprs) |expr| {
+            var sub = try ctx.clone(alloc);
+            const res = try expr.eval(
+                if (expr.scope == .local) alloc else parent,
+                io,
+                if (expr.scope == .local) &sub else ctx,
+            );
+            if (res.typ != .subprocess_finished) continue;
 
-        const result = res.as(Context.SubprocessFinished).content;
+            const result = res.as(Context.SubprocessFinished).content;
 
-        var buf: [4096]u8 = undefined;
-        var writer = std.Io.File.stdout().writer(io, &buf);
-        writer.interface.writeAll(result.stdout) catch @panic("write failed to stdout");
-        writer.flush() catch @panic("cannot flush to stdout");
-
-        writer = std.Io.File.stderr().writer(io, &buf);
-        writer.interface.writeAll(result.stderr) catch @panic("write failed to stderr");
-        writer.flush() catch @panic("cannot flush to stderr");
-
-        if (result.term.exited != 0) {
-            writer.interface.print("Exit code: {}\n", .{result.term.exited}) catch @panic("exit code write failed to stderr");
-            writer.flush() catch @panic("cannot flush exit code to stderr");
+            if (result.term.exited != 0) {
+                var buf: [1024]u8 = undefined;
+                var stderr = io.lockStderr(&buf, null) catch @panic("failed to acquire lock");
+                result.term.format(&stderr.file_writer.interface) catch @panic("cannot write status code");
+                stderr.file_writer.flush() catch @panic("cannot flush");
+                std.process.exit(result.term.exited);
+            }
         }
     }
 };
