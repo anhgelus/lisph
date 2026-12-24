@@ -17,7 +17,7 @@ Checking if `index.html` exists before starting a python webserver:
 check (not (exists? "index.html"))
   (do
     (echo "There is no index.html in this folder, exiting")
-	(exit 1))
+    (exit 1))
 
 python3 -m http.server
 ```
