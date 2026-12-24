@@ -95,6 +95,35 @@ yt-dlp -N 5 --sponsorblock-mark all,-filler -S "res:$res,codec,br,fps" $args
 read -P "pause... "
 ```
 
+## Building
+
+You can build and install the application with:
+```shell
+$ just release && sudo just install
+```
+
+If you want to use another optimization, use:
+```shell
+# faster optimization, but less safe
+$ zig build --Doptimize=fast
+# OR
+# smaller bin size, but less safe
+$ zig build --Doptimize=small
+
+$ sudo just install
+```
+
+You can run the tests with:
+```shell
+$ just test
+```
+
+You can evaluate a script with:
+```shell
+$ zig build run -- -c 'echo "put your expression here"'
+$ zig build run -- your_file.lsh
+```
+
 ## Licensing
 
 The language is licensed under `BSD-3-Clause` (see `LICENSE.lang`), but this implementation is licensed under
