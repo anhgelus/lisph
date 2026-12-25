@@ -125,8 +125,10 @@ const Subprocess = struct {
         const status = try Expression.Number.init(parent, term.exited);
         try ctx.variables.put("?", status.interface);
         try ctx.variables.put("status", status.interface);
-        return (try Expression.Empty.init(parent)).interface;
+        return (try Context.SubprocessFinished.init(alloc, .{ .term = term })).interface;
     }
 };
 
-pub const SubprocessFinished = Expression.Literal(std.process.RunResult, .subprocess_finished);
+pub const SubprocessFinished = Expression.Literal(struct {
+    term: std.process.Child.Term,
+}, .subprocess_finished);

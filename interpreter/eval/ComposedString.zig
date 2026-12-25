@@ -68,8 +68,8 @@ pub fn from(alloc: Allocator, io: std.Io, ctx: *Expression.Context, expr: Expres
             }
         },
         .subprocess_finished => {
-            const result = expr.as(Expression.Context.SubprocessFinished).content;
-            try acc.appendSlice(alloc, result.stdout);
+            //const result = expr.as(Expression.Context.SubprocessFinished).content;
+            //try acc.appendSlice(alloc, result.stdout);
         },
         .reference => {
             const result = expr.as(Expression.Reference);
