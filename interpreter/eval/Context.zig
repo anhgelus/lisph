@@ -8,6 +8,9 @@ variables: *std.StringHashMap(Expression),
 functions: *std.StringHashMap(*Expression.FunctionDef),
 environ: *std.process.Environ.Map,
 trace: *?debug.Trace,
+stdin: ?std.Io.File = null,
+keep_stdout: bool = false,
+keep_stderr: bool = false,
 
 const Context = @This();
 
@@ -114,9 +117,9 @@ const Subprocess = struct {
         var child = std.process.spawn(io, .{
             .argv = argv,
             .environ_map = ctx.environ,
-            .stdin = stdio,
-            .stdout = stdio,
-            .stderr = stdio,
+            .stdin = if (ctx.stdin) |f| .{ .file = f } else stdio,
+            .stdout = if (ctx.keep_stdout) .pipe else stdio,
+            .stderr = if (ctx.keep_stderr) .pipe else stdio,
         }) catch |err| switch (err) {
             error.FileNotFound => return Expression.Errors.UnknownFunction,
             else => @panic(@errorName(err)),
@@ -125,10 +128,16 @@ const Subprocess = struct {
         const status = try Expression.Number.init(parent, term.exited);
         try ctx.variables.put("?", status.interface);
         try ctx.variables.put("status", status.interface);
-        return (try Context.SubprocessFinished.init(alloc, .{ .term = term })).interface;
+        return (try Context.SubprocessFinished.init(alloc, .{
+            .term = term,
+            .stdout = child.stdout,
+            .stderr = child.stderr,
+        })).interface;
     }
 };
 
 pub const SubprocessFinished = Expression.Literal(struct {
     term: std.process.Child.Term,
+    stdout: ?std.Io.File = null,
+    stderr: ?std.Io.File = null,
 }, .subprocess_finished);

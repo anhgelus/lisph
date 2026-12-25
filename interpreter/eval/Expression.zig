@@ -165,6 +165,7 @@ pub const Root = struct {
             if (result.term.exited != 0) {
                 var buf: [1024]u8 = undefined;
                 var stderr = io.lockStderr(&buf, null) catch @panic("failed to acquire lock");
+                defer io.unlockStderr();
                 result.term.format(&stderr.file_writer.interface) catch @panic("cannot write status code");
                 _ = stderr.file_writer.interface.write("\n") catch @panic("cannot write status code");
                 stderr.file_writer.flush() catch @panic("cannot flush");

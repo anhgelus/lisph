@@ -99,29 +99,29 @@ read -P "pause... "
 
 You can build and install the application with:
 ```shell
-$ just release && sudo just install
+just release && sudo just install
 ```
 
 If you want to use another optimization, use:
 ```shell
 # faster optimization, but less safe
-$ zig build --Doptimize=fast
+zig build --Doptimize=fast
 # OR
 # smaller bin size, but less safe
-$ zig build --Doptimize=small
+zig build --Doptimize=small
 
-$ sudo just install
+sudo just install
 ```
 
 You can run the tests with:
 ```shell
-$ just test
+just test
 ```
 
 You can evaluate a script with:
 ```shell
-$ zig build run -- -c 'echo "put your expression here"'
-$ zig build run -- your_file.lsh
+zig build run -- -c 'echo "put your expression here"'
+zig build run -- your_file.lsh
 ```
 
 ## Licensing
